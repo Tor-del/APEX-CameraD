@@ -68,7 +68,7 @@ public sealed record ModelOptions([property:JsonIgnore] bool Segmentation=false,
 {
     public RecognitionOptions Processing(string module)=>module switch{"face"=>FaceProcessing??new(Confidence:.6f),"hands"=>HandsProcessing??new(Confidence:.65f),_=>PoseProcessing??new()};
 }
-public sealed record UiOptions(string Theme="system",string Language="ru",bool CloseToTray=false,bool Animations=true,bool ShowSkeleton=false,bool ShowFaceLandmarks=true,bool ShowHandLandmarks=true,bool StartMinimized=false,bool StartWithWindows=false,bool ConfirmExit=true,string SkippedRelease="",bool VirtualCameraEnabled=false,bool CaptureWasRunning=false);
+public sealed record UiOptions(string Theme="system",string Language="ru",bool CloseToTray=false,bool Animations=true,bool ShowSkeleton=false,bool ShowFaceLandmarks=true,bool ShowHandLandmarks=true,bool StartMinimized=false,bool StartWithWindows=false,bool ConfirmExit=true,string SkippedRelease="",bool VirtualCameraEnabled=true,bool CaptureWasRunning=false);
 public sealed record Settings
 {
     // Away fields retain their serialized location for compatibility with existing presets.

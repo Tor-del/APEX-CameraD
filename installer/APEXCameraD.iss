@@ -32,6 +32,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+Name: "virtualcamera"; Description: "{cm:InstallVirtualCamera}"
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; A new icon path per release avoids Explorer reusing the previous cached icon.
@@ -44,9 +45,12 @@ Name: "{autodesktop}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"; WorkingD
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "APEX CameraD"; Flags: uninsdeletevalue dontcreatekey
 [Run]
+Filename: "{app}\APEX CameraD.exe"; Parameters: "--setup-vcam"; Tasks: virtualcamera; Flags: waituntilterminated runhidden
 Filename: "{app}\APEX CameraD.exe"; Description: "{cm:LaunchProgram,APEX CameraD}"; Flags: nowait postinstall skipifsilent
 
 [CustomMessages]
+en.InstallVirtualCamera=Install virtual camera (Windows 11)
+ru.InstallVirtualCamera=Установить виртуальную камеру (Windows 11)
 en.CloseBeforeUninstall=Please close APEX CameraD, then click Retry to continue uninstalling.
 ru.CloseBeforeUninstall=Закройте APEX CameraD и нажмите «Повторить», чтобы продолжить удаление.
 en.ComponentCleanupFailed=Could not remove the virtual camera component. Uninstallation has been canceled; the application is still installed.

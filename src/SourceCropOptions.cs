@@ -10,8 +10,9 @@ public sealed record SourceCropOptions(int Left=0,int Top=0,int Right=0,int Bott
     public static string SizeKey((int Width,int Height) size)=>$"{size.Width}x{size.Height}";
     public (int Width,int Height)? Recommendation(int width,int height){var crop=Resolve(width,height);return StandardSizes.Where(s=>s.Width<=crop.Width&&s.Height<=crop.Height).OrderByDescending(s=>s.Width*s.Height).Select(s=>((int Width,int Height)?)s).FirstOrDefault();}
     [System.Text.Json.Serialization.JsonIgnore] public bool Active=>Enabled&&(Left!=0||Top!=0||Right!=0||Bottom!=0);
-    public SourceCropOptions Normalize()=>new(Math.Clamp(Left,0,3838),Math.Clamp(Top,0,3838),Math.Clamp(Right,0,3838),Math.Clamp(Bottom,0,3838),Enabled,KeepOutputSize,OutputResolution!=null&&sizesByKey.ContainsKey(OutputResolution)?OutputResolution:"source");
-    public (int Width,int Height) OutputSize(int width,int height){if(!Enabled)return(width,height);var r=Resolve(width,height);if(!KeepOutputSize)return(r.Width,r.Height);return OutputResolution!=null&&sizesByKey.TryGetValue(OutputResolution,out var size)?size:(width,height);}
+    public SourceCropOptions Normalize()=>new(Math.Clamp(Left,0,3838),Math.Clamp(Top,0,3838),Math.Clamp(Right,0,3838),Math.Clamp(Bottom,0,3838),Enabled,KeepOutputSize,OutputResolution is "auto" or "crop"||OutputResolution!=null&&sizesByKey.ContainsKey(OutputResolution)?OutputResolution!:"source");
+    public (int Width,int Height) AutomaticSize(int width,int height){var r=Resolve(width,height);return StandardSizes.Where(s=>s.Width>=r.Width&&s.Height>=r.Height).OrderBy(s=>(long)s.Width*s.Height).ThenBy(s=>Math.Abs(s.Width/(double)s.Height-r.Width/(double)r.Height)).Select(s=>((int Width,int Height)?)s).FirstOrDefault()??(r.Width,r.Height);}
+    public (int Width,int Height) OutputSize(int width,int height){if(!Enabled)return(width,height);var r=Resolve(width,height);if(!KeepOutputSize)return(r.Width,r.Height);if(OutputResolution=="auto")return AutomaticSize(width,height);return OutputResolution!=null&&sizesByKey.TryGetValue(OutputResolution,out var size)?size:(width,height);}
     public (int X,int Y,int Width,int Height) Resolve(int width,int height){
         if(!Active||width<2||height<2)return(0,0,width,height);
         int x=Math.Clamp(Left,0,width-2),y=Math.Clamp(Top,0,height-2);

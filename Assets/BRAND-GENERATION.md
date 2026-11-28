@@ -1,6 +1,8 @@
+The startup splash in 1.3.16 uses native WPF layers: a dark diagonal gradient, subtle blue lighting, a rounded card with a soft window shadow, the unchanged app icon and the product title. While open, the icon gently scales and floats on a 1.4-second auto-reversing loop. Windows reduced-animation/high-contrast settings and the app animation preference disable motion; animation clocks are removed when the splash closes. Startup is never delayed for the animation. SourceSlate.Brand() remains the static guide artwork.
+
 # APEX CameraD splash artwork (1.3.10)
 
-The startup splash and guide welcome screen are now composed by `SourceSlate.Brand()` from the exact current `Assets/app-icon.png`, with a flat dark background and native Segoe UI product title. No glow or halo is drawn behind the camera. This keeps the Liquid Glass icon identical across the application and splash instead of using a separately redrawn camera. The rounded window and runtime version remain in `StartupBrand.Show()`.
+The guide welcome screen is composed by `SourceSlate.Brand()` from the exact current `Assets/app-icon.png`, with a flat dark background and native Segoe UI product title. No glow or halo is drawn behind the camera. This keeps the Liquid Glass icon identical across the application and splash instead of using a separately redrawn camera. The rounded window and runtime version remain in `StartupBrand.Show()`.
 
 The previous separately generated `Assets/brand-splash.png` has been removed. Historical generation notes follow for provenance only.
 

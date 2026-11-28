@@ -3,6 +3,19 @@ static class SourceCropChecks
 {
     static void Check(bool ok,string text){if(!ok)throw new Exception(text);Console.WriteLine("PASS "+text);}
     public static void Run(){
+        var automatic=new SourceCropOptions(KeepOutputSize:true,OutputResolution:"auto");
+        Check(automatic.OutputSize(630,450)==(640,480)&&automatic.OutputSize(1600,900)==(1920,1080)&&automatic.OutputSize(1000,700)==(1280,720)&&automatic.OutputSize(3840,2162)==(3840,2162),"automatic crop output picks the smallest containing preset, including 630 × 450 to 640 × 480");
+        Check(automatic.Normalize().OutputResolution=="auto","automatic crop size survives normalization");
+        Check(new SourceCropOptions(KeepOutputSize:false,OutputResolution:"crop").Normalize().OutputResolution=="crop","explicit exact-crop mode survives reopening the editor");
+        var guide=CropMagnet.Guide(new System.Windows.Rect(.2,.1,.4,.6),.5,.5);Check(Math.Abs(guide.X+guide.Width/2-.4)<.00001&&Math.Abs(guide.Y+guide.Height/2-.4)<.00001,"standard resolution guides follow the center of the selection");
+        var fullHd=CropMagnet.Guide(new System.Windows.Rect(.7,.6,.2,.3),1,1);Check(fullHd==new System.Windows.Rect(0,0,1,1)&&SourceCropOptions.StandardSizes.Where(s=>s.Width<=1920&&s.Height<=1080).Select(s=>CropMagnet.Guide(new System.Windows.Rect(.9,.9,.1,.1),s.Width/1920d,s.Height/1080d)).All(r=>r.Left>=0&&r.Top>=0&&r.Right<=1.00000001&&r.Bottom<=1.00000001),"Full HD and smaller preset guides stay inside the image at every edge");
+        Check(CropMagnet.Constrain(new System.Windows.Rect(-2,3,1.2,1.3))==new System.Windows.Rect(0,0,1,1),"invalid or oversized selections cannot escape the source bounds");
+        var snapped=CropMagnet.Snap(new System.Windows.Rect(.1,.1,.498,.498),1280,720,640,360,2);
+        Check(Math.Abs(snapped.Width-.5)<.00001&&Math.Abs(snapped.Height-.5)<.00001&&Math.Abs(snapped.X-.1)<.00001,"magnetic resize snaps to a standard size while retaining the opposite corner");
+        var outside=CropMagnet.Snap(new System.Windows.Rect(0,0,.6,.7),1280,720,640,360,2);
+        var moved=CropMagnet.Move(new System.Windows.Rect(.1,.1,.5,.5),.00137,.00251);Check(Math.Abs(moved.X-.10137)<.0000001&&Math.Abs(moved.Y-.10251)<.0000001&&CropMagnet.Snap(moved,1280,720,640,360,-1)==moved,"dragging the region preserves subpixel movement and never snaps its position");
+        Check(outside==new System.Windows.Rect(0,0,.6,.7),"magnetic resize leaves distant selections unchanged");
+        Check(!VirtualCameraResume.CanSwitchFormat(true,30000)&&!VirtualCameraResume.CanSwitchFormat(false,499)&&VirtualCameraResume.CanSwitchFormat(false,500),"virtual camera format changes wait for consumers to disconnect and the debounce to expire");
         var raw=new RawFrame(10,1000,DateTimeOffset.UtcNow,8,6,Enumerable.Range(0,48).SelectMany(i=>new byte[]{(byte)i,20,60,255}).ToArray());var crop=new SourceCropOptions(2,0,2,2);var result=crop.Apply(raw);
         Check(result.Width==4&&result.Height==4&&Enumerable.Range(0,16).All(i=>result.Bgra[i*4]==raw.Bgra[((i/4)*8+i%4+2)*4]),"source crop removes camera pixels with no stretching or padding");
         Check(result.Number==raw.Number&&result.CapturedMs==raw.CapturedMs&&result.SourceCrop==crop&&raw.Bgra.Length==192,"source crop preserves timestamps and leaves captured buffers immutable");
