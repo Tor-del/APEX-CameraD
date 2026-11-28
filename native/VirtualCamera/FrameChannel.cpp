@@ -20,11 +20,31 @@ bool FrameChannel::Open(){
 void FrameChannel::Copy(BYTE* out,DWORD length,LONG pitch,UINT width,UINT height){
     if(!out||abs(pitch)<static_cast<LONG>(width*4)||length<static_cast<ULONGLONG>(abs(pitch))*height)return;
     auto black=[&]{for(UINT y=0;y<height;y++)memset(out+static_cast<ptrdiff_t>(y)*pitch,0,width*4);};
-    if(!Open()){black();return;}DWORD wait=WaitForSingleObject(mutex,0);if(wait!=WAIT_OBJECT_0&&wait!=WAIT_ABANDONED){black();return;}
-    auto release=wil::scope_exit([&]{ReleaseMutex(mutex);});
+    if(!Open()){black();return;}
+    // Heartbeat must not disappear just because the producer is writing.
     InterlockedExchange64(reinterpret_cast<volatile LONG64*>(view+32),GetTickCount64());
-    CopyPixels(view,64+3840ULL*2160*4,out,length,pitch,width,height);
+    DWORD wait=WaitForSingleObject(mutex,0);
+    if(wait==WAIT_OBJECT_0||wait==WAIT_ABANDONED){
+        auto header=reinterpret_cast<const UINT32*>(view);UINT w=header[2],h=header[3];size_t bytes=64;
+        if(w>0&&h>0&&w<=3840&&h<=3840&&static_cast<ULONGLONG>(w)*h<=3840ULL*2160&&header[4]==w*h*4)bytes+=static_cast<size_t>(w)*h*4;
+        try{snapshot.resize(bytes);memcpy(snapshot.data(),view,bytes);}catch(...){ReleaseMutex(mutex);throw;}
+        ReleaseMutex(mutex);
+        RenderSnapshot(snapshot.data(),snapshot.size(),out,length,pitch,width,height);
+    }else RenderSnapshot(nullptr,0,out,length,pitch,width,height);
 }
+void FrameChannel::RenderSnapshot(const BYTE* packet,size_t bytes,BYTE* out,DWORD length,LONG pitch,UINT width,UINT height){
+    if(!out||abs(pitch)<static_cast<LONG>(width*4)||length<static_cast<ULONGLONG>(abs(pitch))*height)return;
+    if(packet){
+        ULONGLONG captured=bytes>=64?*reinterpret_cast<const ULONGLONG*>(packet+24):0;
+        if(!captured||captured!=cachedTime||width!=cachedWidth||height!=cachedHeight){
+            cachedPixels.resize(static_cast<size_t>(width)*height*4);
+            if(CopyPixels(packet,bytes,cachedPixels.data(),static_cast<DWORD>(cachedPixels.size()),width*4,width,height)){cachedTime=captured;cachedWidth=width;cachedHeight=height;}else{cachedTime=0;cachedPixels.clear();}
+        }
+    }
+    auto now=GetTickCount64();bool valid=cachedTime&&now>=cachedTime&&now-cachedTime<=1000&&width==cachedWidth&&height==cachedHeight;
+    for(UINT y=0;y<height;y++){auto row=out+static_cast<ptrdiff_t>(y)*pitch;if(valid)memcpy(row,cachedPixels.data()+static_cast<size_t>(y)*width*4,width*4);else memset(row,0,width*4);}
+}
+
 bool FrameChannel::CopyPixels(const BYTE* input,size_t bytes,BYTE* out,DWORD length,LONG pitch,UINT width,UINT height){
     if(!input||bytes<64||!out||abs(pitch)<static_cast<LONG>(width*4)||length<static_cast<ULONGLONG>(abs(pitch))*height)return false;
     for(UINT y=0;y<height;y++)memset(out+static_cast<ptrdiff_t>(y)*pitch,0,width*4);

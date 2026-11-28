@@ -1,9 +1,19 @@
-# APEX CameraD 1.3.1
+# APEX CameraD 1.3.8
 
-- Fix indefinite waiting when disabling the virtual camera: isolate the native Windows camera controller in a hidden helper process.
-- Limit shutdown to five seconds and startup to twenty seconds. A stalled helper is terminated without blocking the desktop or holding the frame lock; the virtual camera can be started again.
-- Keep the helper tied to the desktop's lifetime. Show when Windows exceeded the shutdown deadline.
+Native Windows camera effects, local recognition and streaming output, built with C# / WPF and Direct3D 11. No embedded WebView2.
 
-Download **Setup x64 EXE** or extract the entire **Portable x64 ZIP**. Windows 10 x64 and Direct3D 11 are required; experimental virtual camera output requires Windows 11 and opt-in component setup.
+- Process camera video with 17 effects, background removal/replacement, output masks and landmark-attached images or videos.
+- Send processed video to an OBS Browser Source with transparency, or use the optional Windows 11 virtual camera.
+- Recognize 478 face landmarks, up to two 21-point hands and 17 body landmarks. Configure named gesture rules and integrate other apps through an approved local REST / WebSocket API.
+- Use demand-driven capture, bounded camera recovery, clear red error actions and a rounded versioned startup splash.
+- Follow the offline Russian/English Getting started guide. New installations inherit the installer language; portable builds use a supported Windows UI language or English.
 
-Lifecycle checks simulate blocked native startup and shutdown without camera registration or physical camera access. External receiving-app compatibility remains subject to manual acceptance.
+## Downloads
+
+Choose the x64 **Setup** installer or extract the entire **Portable** ZIP. The runtime and models are included. SHA-256 checksums and three demonstration videos are attached.
+
+Windows 10 2004 (19041) or newer is required. The optional virtual camera needs Windows 11 and an administrator prompt for installing/updating/removing its user-mode component. If offered, update an existing component in the Virtual camera page. Camera access and compatibility with receiving applications depend on the device and Windows permissions.
+
+See the [README and videos](https://github.com/Tor-del/APEX-CameraD#video-walkthrough), [recognition / API overview](https://github.com/Tor-del/APEX-CameraD#recognition-and-app-integrations) and [API documentation](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/API.md).
+
+Automated functional, native-stream and UI checks use public fixtures and synthetic capture; no physical-camera performance benchmark was run.

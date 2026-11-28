@@ -108,7 +108,7 @@ All read grants can read recognition rules and events, including ownership label
 - `PATCH /api/v1/effects/{id}`: update supported fields of an existing effect, without changing its ID.
 - `POST /api/v1/presets/{id}/activate`: activate a saved preset; the previous active preset is saved first, the selected ID is persisted, and UI preferences are retained. Camera parameters changing during capture trigger stop/change/start. A busy reconfiguration can return 409.
 
-Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
+Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`, `aura`, `vhs`, `mask`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
 
 | Effect | Fields |
 | --- | --- |
@@ -116,10 +116,10 @@ Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color
 | vignette | vignetteRadius 0–1.4, vignetteSoftness 0.01–1.4 |
 | letterbox | barHeight 0–45, percentage of each bar |
 | selective_color | keyColor #RRGGBB, colorTolerance 0–180°, colorSoftness 0.1–90°, minSaturation 0–100 |
-| film_grain | grainSize 1–8 pixels |
+| film_grain | grainSize 1–8 pixels, grainSpeed 0–300 px/s, grainDirection 0–360°, grainEvolution 0–60 Hz |
 | posterize | colorLevels 2–32 per channel |
 | pixelate | pixelSize 2–100 pixels |
-| outline | outlineWidth 0.5–5 pixels, outlineSensitivity 0–100, outlineSoftness 1–100, outlineColor #RRGGBB |
+| outline | outlineWidth 0.5–32 pixels, outlineSensitivity 0–100, outlineSoftness 1–100, outlineColor #RRGGBB |
 | cartoon | cartoonRadius 1–8 pixels, cartoonSmoothness 0–100, colorLevels 2–32 per channel |
 
 Cartoon fill and outlines run as separate native GPU passes after primary color grading and before media overlays. Cartoon fill runs before outlines, regardless of card order. Intensity 0 bypasses the effect. Person/background targets use transformed segmentation masks; filtering excludes pixels outside the selected region and blends at soft mask edges. Output alpha is retained.
@@ -127,3 +127,5 @@ Cartoon fill and outlines run as separate native GPU passes after primary color 
 ## OBS
 
 `/obs#OUTPUT_KEY` is the Browser Source page; it uses `/video` (PNG WebSocket), `/obs/state` and `/obs/media`. Its output key is separate from integration tokens and does not grant API access. Opacity is applied by page CSS. The absence placeholder is delayed, and errors do not reveal a stale source frame. Output supports up to 8 video and 16 API WebSocket clients.
+
+Additional effect fields: auraColor #RRGGBB, auraRadius 1–160 px, auraPulseSpeed 0–4 Hz, auraPulseAmount 0–100; vhsShift 0–80 px, vhsBandHeight 1–40 px, vhsSpeed 0–5; maskShape circle/square/rounded/star/image, maskImage local path, maskChannel auto/alpha/brightness, maskScale 0.05–2, maskX/maskY -1–1, maskRotation -180–180°, maskFeather 0–40 px, maskInvert boolean.

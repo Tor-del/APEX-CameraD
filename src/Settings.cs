@@ -25,15 +25,17 @@ public sealed record EffectOptions
     public float Gamma {get;init;}=1;public float Contrast {get;init;}public float Brightness {get;init;}public float Hue {get;init;}
     public float VignetteRadius {get;init;}=.5f;public float VignetteSoftness {get;init;}=.8f;
     public float BarHeight {get;init;}=12;
-    public float GrainSize {get;init;}=1;public int ColorLevels {get;init;}=6;public int PixelSize {get;init;}=12;
+    public string MaskShape {get;init;}="circle";public string MaskImage {get;init;}="";public string MaskChannel {get;init;}="auto";public float MaskScale {get;init;}=.9f;public float MaskX {get;init;}public float MaskY {get;init;}public float MaskRotation {get;init;}public float MaskFeather {get;init;}=1;public bool MaskInvert {get;init;}
+    public float GrainSize {get;init;}=1;public float GrainSpeed {get;init;}=30;public float GrainDirection {get;init;}=90;public float GrainEvolution {get;init;}=24;
+    public float VhsShift {get;init;}=12;public float VhsBandHeight {get;init;}=3;public float VhsSpeed {get;init;}=1;public int ColorLevels {get;init;}=6;public int PixelSize {get;init;}=12;
     public string AuraColor {get;init;}="#66AAFF";public float AuraRadius {get;init;}=35;public float AuraPulseSpeed {get;init;}=1;public float AuraPulseAmount {get;init;}
     public float OutlineWidth {get;init;}=1.5f;public float OutlineSensitivity {get;init;}=60;public float OutlineSoftness {get;init;}=20;public string OutlineColor {get;init;}="#161616";
     public float CartoonRadius {get;init;}=3;public float CartoonSmoothness {get;init;}=65;
     public string KeyColor {get;init;}="#FF0000";public float ColorTolerance {get;init;}=10;public float ColorSoftness {get;init;}=5;public float MinSaturation {get;init;}=25;
     public static EffectOptions Create(string id) => new() { Id = id, Target=id=="aura"?"person":"frame", Intensity = id == "scanlines" ? 25 : id=="vignette"?60:id=="aura"?70:id=="film_grain"?15:100 };
     public EffectOptions Normalize() => this with {
-        Target = Id=="aura"?"person":Id!="letterbox"&&Target is "person" or "background" ? Target : "frame",
-        GrainSize=Clamp(GrainSize,1,8),ColorLevels=Math.Clamp(ColorLevels,2,32),PixelSize=Math.Clamp(PixelSize,2,100),
+        Target = Id=="aura"?"person":Id is not("letterbox" or "mask")&&Target is "person" or "background" ? Target : "frame",
+        MaskShape=MaskShape is "square" or "rounded" or "star" or "image"?MaskShape:"circle",MaskImage=MaskImage??"",MaskChannel=MaskChannel is "alpha" or "brightness"?MaskChannel:"auto",MaskScale=Clamp(MaskScale,.05f,2),MaskX=Clamp(MaskX,-1,1),MaskY=Clamp(MaskY,-1,1),MaskRotation=Clamp(MaskRotation,-180,180),MaskFeather=Clamp(MaskFeather,0,40),GrainSize=Clamp(GrainSize,1,8),GrainSpeed=Clamp(GrainSpeed,0,300),GrainDirection=Clamp(GrainDirection,0,360),GrainEvolution=Clamp(GrainEvolution,0,60),VhsShift=Clamp(VhsShift,0,80),VhsBandHeight=Clamp(VhsBandHeight,1,40),VhsSpeed=Clamp(VhsSpeed,0,5),ColorLevels=Math.Clamp(ColorLevels,2,32),PixelSize=Math.Clamp(PixelSize,2,100),
         Hue=Clamp(Hue,-180,180),
         AuraColor=System.Text.RegularExpressions.Regex.IsMatch(AuraColor??"","^#[0-9a-fA-F]{6}$")?AuraColor!:"#66AAFF",AuraRadius=Clamp(AuraRadius,1,160),AuraPulseSpeed=Clamp(AuraPulseSpeed,0,4),AuraPulseAmount=Clamp(AuraPulseAmount,0,100),OutlineWidth=Clamp(OutlineWidth,.5f,32),OutlineSensitivity=Clamp(OutlineSensitivity,0,100),OutlineSoftness=Clamp(OutlineSoftness,1,100),OutlineColor=System.Text.RegularExpressions.Regex.IsMatch(OutlineColor??"","^#[0-9a-fA-F]{6}$")?OutlineColor!:"#161616",CartoonRadius=Clamp(CartoonRadius,1,8),CartoonSmoothness=Clamp(CartoonSmoothness,0,100),
         Gamma=Clamp(Gamma,.1f,3),Contrast=Clamp(Contrast,-100,100),Brightness=Clamp(Brightness,-100,100),VignetteRadius=Clamp(VignetteRadius,0,1.4f),VignetteSoftness=Clamp(VignetteSoftness,.01f,1.4f),BarHeight=Clamp(BarHeight,0,45),KeyColor=System.Text.RegularExpressions.Regex.IsMatch(KeyColor??"","^#[0-9a-fA-F]{6}$")?KeyColor!:"#FF0000",ColorTolerance=Clamp(ColorTolerance,0,180),ColorSoftness=Clamp(ColorSoftness,.1f,90),MinSaturation=Clamp(MinSaturation,0,100),
@@ -55,7 +57,7 @@ public sealed record ModelOptions([property:JsonIgnore] bool Segmentation=false,
 {
     public RecognitionOptions Processing(string module)=>module switch{"face"=>FaceProcessing??new(Confidence:.6f),"hands"=>HandsProcessing??new(Confidence:.65f),_=>PoseProcessing??new()};
 }
-public sealed record UiOptions(string Theme="system",string Language="ru",bool CloseToTray=false,bool Animations=true,bool ShowSkeleton=false,bool ShowFaceLandmarks=true,bool ShowHandLandmarks=true,bool StartMinimized=false,bool StartWithWindows=false,bool ConfirmExit=true,string SkippedRelease="");
+public sealed record UiOptions(string Theme="system",string Language="ru",bool CloseToTray=false,bool Animations=true,bool ShowSkeleton=false,bool ShowFaceLandmarks=true,bool ShowHandLandmarks=true,bool StartMinimized=false,bool StartWithWindows=false,bool ConfirmExit=true,string SkippedRelease="",bool VirtualCameraEnabled=false,bool CaptureWasRunning=false);
 public sealed record Settings
 {
     public ObsOptions Obs {get;init;}=new();

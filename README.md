@@ -6,36 +6,71 @@ Native Windows camera effects and local recognition for OBS.
 
 APEX CameraD captures your webcam, processes the image with Direct3D 11, and sends it to an OBS Browser Source. Face, hand and upper-body recognition run locally through ONNX Runtime / DirectML. The desktop interface uses C# and WPF; no WebView2 installation is needed.
 
+## Video walkthrough
+
+Camera → post-effects → transparent background → OBS Browser Source. Click the preview to play the complete English walkthrough on GitHub.
+
+[![Watch the full walkthrough](docs/media/overview-en.png)](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-en.mp4)
+
+[English video](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-en.mp4) · [Русское видео](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-ru.mp4)
+
 ## Install and connect OBS
 
 Download the x64 installer from Releases, or extract the **entire** portable ZIP and run `APEX CameraD.exe`. The .NET runtime and all recognition models are included. Windows 10 version 2004 (19041) or newer, x64, a Direct3D 11 GPU and desktop camera permission are required.
 
 1. Select a camera, format, resolution and frame rate. Supported modes load automatically. Resolution, FPS and format share one row. Changing the device or capture mode while running briefly stops and restarts capture.
-2. Start the camera. Preview can be detached into an always-on-top window.
+2. Choosing a camera starts capture automatically. Use Start camera to resume after an explicit stop. Preview can be detached into an always-on-top window.
 3. Open **OBS output**, copy the Browser Source URL and paste it into OBS. Keep the URL private: it contains your output key.
 4. Enable background transparency in OBS as needed. Opacity and the optional absence placeholder are configured on the OBS page.
+
+If another app takes camera control or frames stop arriving, capture stops with an error; close that app's physical-camera preview or select APEX CameraD there, then retry capture. Up to three automatic retries use 5/10/20-second backoff while there is a consumer; Retry remains available. Known ownership conflicts can fall back to shared read-only capture, using the mode controlled by the other app. Capture runs in a bounded helper process so a stalled driver cannot leave the desktop waiting indefinitely.
 
 Camera and recognition are off on first launch. Each recognition module has its own Auto / CPU / GPU setting, result rate and confidence threshold. Segmentation starts only when a background or effect needs it. Preview landmark lines are diagnostic and do not appear in OBS; media attached to landmarks appears in both preview and OBS.
 
 ## Effects and media
 
-Add collapsible effect cards and use their eye buttons to toggle them: chromatic aberration, glitch, scanlines, vignette, black and white, color correction (gamma, contrast, brightness, hue), letterbox, sepia, selective color, film grain, posterization, pixelation, outlines, cartoon fill and person aura. Most effects can target the person, background or whole frame. Letterbox covers the whole frame. Effects use a fixed processing order. Cartoon fill uses edge-aware smoothing and hue-preserving tonal quantization; outlines add adjustable colored edges after the fill. Both respect the selected segmentation region and preserve alpha. Aura adds a soft colored halo around the person, with radius, intensity, pulse frequency and pulse amount. It automatically enables segmentation and adds alpha outside the silhouette on transparent backgrounds. Media attachments are composited afterwards.
+Add collapsible effect cards and use their eye buttons to toggle them: chromatic aberration, glitch, scanlines, vignette, black and white, color correction (gamma, contrast, brightness, hue), letterbox, sepia, selective color, film grain, posterization, pixelation, outlines, cartoon fill, person aura, VHS line jitter and output masks. Film grain has independent drift speed, direction and pattern refresh controls. VHS shifts horizontal bands with adjustable displacement, band height and animation speed. Most effects can target the person, background or whole frame. Letterbox covers the whole frame. Effects use a fixed processing order. Cartoon fill uses edge-aware smoothing and hue-preserving tonal quantization; outlines add adjustable colored edges after the fill. Both respect the selected segmentation region and preserve alpha. Aura adds a soft colored halo around the person, with radius, intensity, pulse frequency and pulse amount. It automatically enables segmentation and adds alpha outside the silhouette on transparent backgrounds. Media attachments are composited afterwards.
 
 Background modes include original, transparent, blur, solid color, image and video. Add multiple images or silent looping videos to face landmarks, hands or body bones, with offset, scale and rotation. Missing or stale tracking hides the corresponding attachment.
 
 ## Virtual camera (experimental)
 
-On Windows 11, open **Virtual camera**, install the native component once (administrator prompt), then enable it and start camera capture. Select **APEX CameraD Windows Virtual Camera** in a receiving application. Output is 1280 × 720 at 30 FPS, NV12 / RGB32; aspect ratio is retained and transparency becomes black. No kernel driver, test-signing mode or certificate installation is used. The component can be removed from the same page. The virtual device exists only while enabled in this app.
+On Windows 11, open **Virtual camera**, install the native component once (administrator prompt), then enable it and start camera capture. Select **APEX CameraD Windows Virtual Camera** in a receiving application. Virtual output resolution and frame rate follow the camera source, including output rotation, in NV12 / RGB32; transparency becomes black. Changing the source format restarts the virtual device, and receiving apps may need to reconnect. Browser output also transmits source-sized frames; OBS scales them to its configured Browser Source size. The browser FPS limit remains independent. No kernel driver, test-signing mode or certificate installation is used. The component remains installed across app exits and only needs updating when its bundled version changes. One Enable virtual camera checkbox installs/starts the component; clearing it stops output and removes the component. A separately shown Update action repairs an outdated component. Removal unregisters it immediately; files still held by receiving applications are cleaned up after a Windows restart. The application uninstaller also removes this optional component with an administrator prompt; canceling that cleanup cancels uninstallation. Deleting a portable folder does not run cleanup: remove the component from the app first. The virtual device exists only while enabled in this app. Its state is remembered: if enabled, it is restored at launch. A remembered source is armed for demand: it opens only for visible preview, an OBS page, a virtual-camera reader or an active recognition subscription. When minimized/hidden with no consumers, physical capture stays off, including at Windows startup. Disconnecting the last consumer pauses capture; reconnecting resumes it. An explicit source stop remains respected. No installer or elevation runs automatically.
 
 The unsigned component can be blocked by Windows or organization security policy. Native format conversion and the frame channel are tested without registration; installation, camera enumeration and receiving-app compatibility still require manual acceptance. This output is experimental.
 
 When no OBS page is connected, PNG encoding and browser-only absence segmentation stop. Virtual camera output consumes native BGRA frames independently of browser FPS. Native copies occur only while a receiving application requests frames. Capture, recognition and effects still run when another active output requires them; the local API server remains available.
 
-## Gestures and integrations
+## Recognition and app integrations
 
-Face, hand and body pages contain named rules for supported gestures. Add, rename, disable or delete rules, choose the side and adjust threshold, hold time and cooldown. A brief highlight confirms a trigger. Creating a rule reuses an existing recognizer; it does not train a new model. Smile detection is experimental geometry estimation.
+Recognition runs locally. Enable each module separately and choose Automatic, CPU or GPU / DirectML processing.
 
-An integration requests local API access and may propose up to 16 named gesture rules in that request. A consent dialog lists its permissions and proposed rules before any are installed. Approved apps receive their own token and rule IDs. Camera and recognition are not enabled by approval. Revoking access removes that app's rules and disconnects its API sessions. See [the API contract](docs/API.md) and [examples](examples).
+| Module | Landmarks and supported events |
+| --- | --- |
+| Face | 478 landmarks around the eyes, iris, lips, nose and face outline; face position and roll. Smile (experimental), mouth open, both eyes closed and wink. |
+| Hands | Up to two hands, 21 landmarks each, left/right side and confidence. Thumbs up, open palm, fist and victory / V. |
+| Body | 17 body landmarks, including head, shoulders, elbows and wrists; upper-body input without visible legs. Arm-raised rules for either, left or right arm. |
+| Person / background | Automatic segmentation when a background mode or a person/background effect needs it. |
+
+[![Watch the English recognition and API demonstration](docs/media/recognition-en.png)](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/recognition-en.mp4)
+
+**[Watch recognition and the API in action — English](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/recognition-en.mp4).** The recording uses public test images, real model inference and an approved client receiving actual WebSocket events. It shows face landmarks, all four hand gestures, upper-body tracking, rule settings and integration consent. Diagnostic landmark lines stay out of the OBS / virtual-camera output. Landmark-attached images and videos can appear in the processed output.
+
+Name, add, rename, disable or delete gesture rules; adjust the side, threshold, hold time and cooldown. A brief highlight confirms a trigger. Custom rules reuse a supported gesture; they do not train a new model. Smile and body-pose rules use geometric estimates and may need adjustment for your framing; this is not general emotion or gaze recognition.
+
+Other applications can request local REST / WebSocket API access. A consent dialog lists permissions and any proposed named gesture rules before approving the integration. Approved apps receive individual tokens; approval never enables the camera or a recognizer. Integrations can subscribe to landmark data or named gesture events, filter by left/right hand, and—with control permission—change effects or activate presets. Revoking access disconnects the app and removes its owned rules.
+
+For example, after pairing, subscribe to a right-hand thumbs-up:
+
+```javascript
+const events = new WebSocket(
+  `ws://127.0.0.1:17381/api/v1/events?token=${encodeURIComponent(token)}` +
+  "&types=recognition&names=hands_thumbs_up&side=right"
+);
+events.onmessage = ({ data }) => console.log(JSON.parse(data));
+```
+
+See the [API contract and pairing protocol](docs/API.md) and [integration examples](examples).
 
 ## Settings and updates
 
@@ -69,3 +104,13 @@ GitHub Actions builds and checks Windows packages; pushing a `vX.Y.Z` tag matchi
 Created by [Tor-del](https://github.com/Tor-del) with support from **OpenAI Codex**. [Source on GitHub](https://github.com/Tor-del/APEX-CameraD).
 
 Third-party component and model licenses are included in [licenses](licenses) and [third-party notices](docs/THIRD-PARTY-NOTICES.md). Bundled upstream components retain their own licenses.
+
+Output masks clip the final image and attached media using a circle, square, rounded square, star or image mask, with scale, position, rotation, feathering and inversion. Image masks use alpha automatically when transparency exists, otherwise brightness; the channel can be selected explicitly. Cropped areas are transparent in preview/OBS and black in the virtual camera.
+
+A generated blue-camera brand splash with rounded corners and a version label appears during visible startup. Consumers receive a text-free camera-off icon slate when capture is off, without opening the physical device. The virtual-camera page previews processed output without opening or reserving the virtual device. Camera access failures show a red notice at the bottom with Retry; up to three automatic attempts use 5/10/20-second backoff and require consumer demand. Component-update notices provide an explicit update action; elevation never starts automatically.
+
+## Getting started guide
+
+How to use (between Settings and About) opens a modal guide without changing the active section. It also appears once at first visible launch. Welcome, Camera, Effects, Background and OBS steps use Russian or English text and offline looping H.264 demonstrations with a public NASA test image. Playback is muted, can be paused and stops when the guide closes. Double-click the demonstration to maximize the window. The OBS step shows the app's copy control and explains adding a Browser Source; its displayed URL is a redacted example.
+
+On a fresh installation, the app uses the Inno Setup language. Portable builds use the Windows UI language if supported (Russian or English), otherwise English. There is no language dialog; an existing saved choice always wins. Interface selectors share the available row width equally.

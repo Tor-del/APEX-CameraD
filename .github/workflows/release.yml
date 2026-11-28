@@ -3,6 +3,8 @@ name: Build Windows release
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['APEX.Camera.csproj']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +31,7 @@ jobs:
           [xml]$project = Get-Content APEX.Camera.csproj
           $version = [string]$project.Project.PropertyGroup.Version
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag does not match project version' }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
       - name: Download and verify pinned models
         run: ./scripts/Install-Models.ps1
       - name: Build native virtual camera source (no installation)
@@ -56,12 +59,35 @@ jobs:
             artifacts/APEX-CameraD-Setup-*-x64.exe
             artifacts/APEX-CameraD-Portable-*-x64.zip
             artifacts/APEX-CameraD-*-SHA256SUMS.txt
+            docs/media/*.mp4
           if-no-files-found: error
       - name: Publish GitHub release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $files = @(Get-ChildItem artifacts -File | Where-Object { $_.Name -match '^APEX-CameraD-(Setup-.+-x64\.exe|Portable-.+-x64\.zip|.+-SHA256SUMS\.txt)$' } | ForEach-Object FullName)
-          gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --verify-tag --title "APEX CameraD $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file .github/RELEASE.md
-          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
+          $files += @(Get-ChildItem docs/media -Filter '*.mp4' -File | ForEach-Object FullName)
+          $tag = "v$env:RELEASE_VERSION"
+          $plan = Get-Content .github/release-plan.json | ConvertFrom-Json
+          $removePrevious = $plan.version -eq $env:RELEASE_VERSION -and $plan.removePreviousReleases -eq $true
+          $previousTags = @()
+          if ($removePrevious) {
+            $previousTags = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+            if ($LASTEXITCODE -ne 0) { throw 'Could not list previous releases' }
+          }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --repo $env:GITHUB_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
+            gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest --title "APEX CameraD $env:RELEASE_VERSION" --notes-file .github/RELEASE.md
+          } else {
+            gh release create $tag @files --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --latest --title "APEX CameraD $env:RELEASE_VERSION" --notes-file .github/RELEASE.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed; previous releases have been retained' }
+          foreach ($oldTag in $previousTags) {
+            if ($oldTag -and $oldTag -ne $tag) {
+              gh release delete $oldTag --repo $env:GITHUB_REPOSITORY --yes
+              if ($LASTEXITCODE -ne 0) { throw "Could not delete previous release: $oldTag" }
+            }
+          }

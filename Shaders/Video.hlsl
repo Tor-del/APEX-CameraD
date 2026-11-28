@@ -26,6 +26,7 @@ cbuffer Params : register(b0) {
     float4 grain; // intensity, scope, grain size, frame seed
     float4 poster; // intensity, scope, levels, unused
     float4 pixel; // intensity, scope, block size, unused
+    float4 grainMotion; // velocity XY in pixels/s, animation time, unused
 };
 struct VSOut {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
 VSOut VS(uint id:SV_VertexID) {VSOut o;o.uv=float2((id<<1)&2,id&2);o.pos=float4(o.uv*float2(2,-2)+float2(-1,1),0,1);return o;}
@@ -83,7 +84,7 @@ float4 colorGrade(float4 value,float2 uv,float layer){
     if(monoSepia.w==layer&&monoSepia.z>0){float3 s=toSrgb(c);float3 sep=saturate(float3(dot(s,float3(0.393,0.769,0.189)),dot(s,float3(0.349,0.686,0.168)),dot(s,float3(0.272,0.534,0.131))));c=lerp(c,toLinear(sep),monoSepia.z);}
     if(selection.y==layer&&selection.x>0){float2 hs=hueSat(toSrgb(c)),key=hueSat(colorKey.rgb);float distance=abs(hs.x-key.x);distance=min(distance,1-distance);float keep=(1-smoothstep(selection.z,selection.z+selection.w,distance))*smoothstep(colorKey.w-0.05,colorKey.w+0.05,hs.y)*(key.y>0.05?1:0);float luma=dot(c,float3(0.2126,0.7152,0.0722));c=lerp(c,lerp(luma.xxx,c,keep),selection.x);}
     if(poster.y==layer&&poster.x>0){float3 s=toSrgb(c);s=round(saturate(s)*(poster.z-1))/(poster.z-1);c=lerp(c,toLinear(s),poster.x);}
-    if(grain.y==layer&&grain.x>0){float2 cell=floor(uv*sizeTime.xy/grain.z);float n=frac(sin(dot(cell+grain.w,float2(12.9898,78.233)))*43758.5453)-0.5;c=toLinear(saturate(toSrgb(c)+n*grain.x));}
+    if(grain.y==layer&&grain.x>0){float2 cell=floor((uv*sizeTime.xy-grainMotion.xy*grainMotion.z)/grain.z);float n=frac(sin(dot(cell,float2(12.9898,78.233))+grain.w*37.719)*43758.5453)-0.5;c=toLinear(saturate(toSrgb(c)+n*grain.x));}
     if(vignette.y==layer&&vignette.x>0){float fade=smoothstep(vignette.z,vignette.z+vignette.w,length((uv-0.5)*2));c*=1-vignette.x*fade;}
     return float4(c*value.a,value.a);
 }

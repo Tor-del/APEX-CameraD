@@ -4,18 +4,13 @@
 
 #include "pch.h"
 
-#define NUM_IMAGE_ROWS 720
-#define NUM_IMAGE_COLS 1280
-#define BYTES_PER_PIXEL 4
-#define IMAGE_BUFFER_SIZE_BYTES (NUM_IMAGE_ROWS * NUM_IMAGE_COLS * BYTES_PER_PIXEL)
-#define IMAGE_ROW_SIZE_BYTES (NUM_IMAGE_COLS * BYTES_PER_PIXEL)
 
 namespace winrt::WindowsSample::implementation
 {
     HRESULT SimpleMediaStream::Initialize(
             _In_ SimpleMediaSource* pSource,
             _In_ DWORD dwStreamId,
-            _In_ MFSampleAllocatorUsage allocatorUsage
+            _In_ MFSampleAllocatorUsage allocatorUsage, IMFAttributes* sourceAttributes
         )
     {
         winrt::slim_lock_guard lock(m_Lock);
@@ -25,10 +20,13 @@ namespace winrt::WindowsSample::implementation
 
         RETURN_HR_IF_NULL(E_INVALIDARG, pSource);
         m_parent = pSource;
+        m_sourceAttributes=sourceAttributes;
 
         m_dwStreamId = dwStreamId;
         m_allocatorUsage = allocatorUsage;
 
+        UINT width=MFGetAttributeUINT32(sourceAttributes,APEX_OUTPUT_WIDTH,1280),height=MFGetAttributeUINT32(sourceAttributes,APEX_OUTPUT_HEIGHT,720),fps=MFGetAttributeUINT32(sourceAttributes,APEX_OUTPUT_FPS,30);
+        RETURN_HR_IF(E_INVALIDARG,width<2||height<2||width>3840||height>3840||width%2||height%2||static_cast<ULONGLONG>(width)*height>3840ULL*2160||fps<1||fps>60);
         const uint32_t NUM_MEDIATYPES = 2;
         wil::unique_cotaskmem_array_ptr<wil::com_ptr_nothrow<IMFMediaType>> mediaTypeList = wilEx::make_unique_cotaskmem_array<wil::com_ptr_nothrow<IMFMediaType>>(NUM_MEDIATYPES);
 
@@ -41,10 +39,10 @@ namespace winrt::WindowsSample::implementation
         spMediaType->SetUINT32(MF_MT_VIDEO_NOMINAL_RANGE,MFNominalRange_16_235);
         spMediaType->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
         spMediaType->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE);
-        MFSetAttributeSize(spMediaType.get(), MF_MT_FRAME_SIZE, NUM_IMAGE_COLS, NUM_IMAGE_ROWS);
-        MFSetAttributeRatio(spMediaType.get(), MF_MT_FRAME_RATE, 30, 1);
+        MFSetAttributeSize(spMediaType.get(), MF_MT_FRAME_SIZE, width, height);
+        MFSetAttributeRatio(spMediaType.get(), MF_MT_FRAME_RATE, fps, 1);
         // frame size * pixle bit size * framerate
-        uint32_t bitrate = (uint32_t)(NUM_IMAGE_COLS * 1.5 * NUM_IMAGE_ROWS * 8* 30);
+        uint32_t bitrate = static_cast<uint32_t>((std::min)(0xffffffffULL,static_cast<ULONGLONG>(width)*height*12*fps));
         spMediaType->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
         MFSetAttributeRatio(spMediaType.get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
         mediaTypeList[0] = spMediaType.detach();
@@ -54,10 +52,10 @@ namespace winrt::WindowsSample::implementation
         spMediaType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
         spMediaType->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
         spMediaType->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE);
-        MFSetAttributeSize(spMediaType.get(), MF_MT_FRAME_SIZE, NUM_IMAGE_COLS, NUM_IMAGE_ROWS);
-        MFSetAttributeRatio(spMediaType.get(), MF_MT_FRAME_RATE, 30, 1);
+        MFSetAttributeSize(spMediaType.get(), MF_MT_FRAME_SIZE, width, height);
+        MFSetAttributeRatio(spMediaType.get(), MF_MT_FRAME_RATE, fps, 1);
         // frame size * pixle bit size * framerate
-        bitrate = (uint32_t)(NUM_IMAGE_COLS * NUM_IMAGE_ROWS * 4 * 8* 30);
+        bitrate = static_cast<uint32_t>((std::min)(0xffffffffULL,static_cast<ULONGLONG>(width)*height*32*fps));
         spMediaType->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
         MFSetAttributeRatio(spMediaType.get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
         mediaTypeList[1] = spMediaType.detach();
@@ -213,11 +211,12 @@ namespace winrt::WindowsSample::implementation
 
 
         RETURN_IF_FAILED(m_spFrameGenerator->CreateFrame(pbuf, bufferLength, pitch, m_rgbMask));
-        //RETURN_IF_FAILED(WriteSampleData(pbuf, bufferLength, pitch, NUM_IMAGE_COLS, NUM_IMAGE_ROWS));
+        //RETURN_IF_FAILED(WriteSampleData(pbuf, bufferLength, pitch, width, height));
         RETURN_IF_FAILED(buffer2D->Unlock2D());
 
         RETURN_IF_FAILED(sample->SetSampleTime(MFGetSystemTime()));
-        RETURN_IF_FAILED(sample->SetSampleDuration(333333));
+        UINT32 fps=30,denominator=1;RETURN_IF_FAILED(MFGetAttributeRatio(m_spMediaType.get(),MF_MT_FRAME_RATE,&fps,&denominator));
+        RETURN_IF_FAILED(sample->SetSampleDuration(10000000LL*denominator/fps));
         if (pToken != nullptr)
         {
             RETURN_IF_FAILED(sample->SetUnknown(MFSampleExtension_Token, pToken));
@@ -322,6 +321,7 @@ namespace winrt::WindowsSample::implementation
 
         m_bIsShutdown = true;
         m_parent.reset();
+        m_sourceAttributes.reset();
 
         if (m_spEventQueue != nullptr)
         {
@@ -439,11 +439,10 @@ namespace winrt::WindowsSample::implementation
                 RETURN_IF_NULL_ALLOC_MSG(m_spFrameGenerator, "Fail to create SimpleFrameGenerator");
             }
             RETURN_IF_FAILED(m_spFrameGenerator->Initialize(m_spMediaType.get()));
-            wil::com_ptr_nothrow<IMFAttributes> sourceAttributes;
-            wil::com_ptr_nothrow<IMFMediaSourceEx> sourceEx;
-            RETURN_IF_FAILED(m_parent->QueryInterface(IID_PPV_ARGS(&sourceEx)));
-            RETURN_IF_FAILED(sourceEx->GetSourceAttributes(&sourceAttributes));
-            m_spFrameGenerator->SetChannel(sourceAttributes.get());
+            // Source::Start holds the source lock while calling this stream.
+            // Calling GetSourceAttributes here would reacquire that non-recursive
+            // lock and deadlock Frame Server. Use the initialization snapshot.
+            m_spFrameGenerator->SetChannel(m_sourceAttributes.get());
         }
 
         if (bSendEvent)

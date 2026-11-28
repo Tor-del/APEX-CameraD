@@ -24,7 +24,7 @@ public sealed partial class LocalServer : IAsyncDisposable
     public event Action<Settings>? SettingsChanged;
     public Func<Func<Settings,Settings>,Task>? EditSettings {get;set;}
     public Func<string,Task>? ActivatePreset {get;set;}
-    public LocalServer(VideoPipeline pipeline,SettingsStore store,int port=17381){this.pipeline=pipeline;this.store=store;Port=port;Access=new(store);Access.InstallGestures=InstallIntegrationGestures;Access.RemoveGestures=RemoveIntegrationGestures;Access.Revoked+=id=>{_ = RemoveIntegrationGestures(id);foreach(var sub in eventClients.Values.Where(s=>s.ClientId==id))sub.Channel.Complete();};var path=Path.Combine(store.DirectoryPath,"credentials.json");try{Tokens=JsonSerializer.Deserialize<Tokens>(File.ReadAllText(path),JsonData.Options)??throw new InvalidDataException();}catch{Tokens=NewTokens();SettingsStore.Write(path,Tokens);}pipeline.NeedsPng=()=>!videoClients.IsEmpty;pipeline.Png+=OnPng;pipeline.Tracking.Message+=OnEvent;}
+    public LocalServer(VideoPipeline pipeline,SettingsStore store,int port=17381){this.pipeline=pipeline;this.store=store;Port=port;Access=new(store);Access.InstallGestures=InstallIntegrationGestures;Access.RemoveGestures=RemoveIntegrationGestures;Access.Revoked+=id=>{_ = RemoveIntegrationGestures(id);foreach(var sub in eventClients.Values.Where(s=>s.ClientId==id))sub.Channel.Complete();};var path=Path.Combine(store.DirectoryPath,"credentials.json");try{Tokens=JsonSerializer.Deserialize<Tokens>(File.ReadAllText(path),JsonData.Options)??throw new InvalidDataException();}catch{Tokens=NewTokens();SettingsStore.Write(path,Tokens);}pipeline.NeedsPng=()=>!videoClients.IsEmpty;pipeline.NeedsTracking=()=>eventClients.Values.Any(s=>CaptureDemand.Tracking(s.Types,pipeline.Settings));pipeline.Png+=OnPng;pipeline.Tracking.Message+=OnEvent;}
     static Tokens NewTokens()=>new(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
     public void RotateTokens(){Tokens=NewTokens();SettingsStore.Write(Path.Combine(store.DirectoryPath,"credentials.json"),Tokens);Access.RevokeAll();foreach(var c in videoClients.Values)c.Complete();foreach(var c in eventClients.Values)c.Channel.Complete();}
     static bool Match(string a,string b)=>a.Length==b.Length&&CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a),Encoding.UTF8.GetBytes(b));
@@ -67,8 +67,8 @@ public sealed partial class LocalServer : IAsyncDisposable
     void Apply(Settings next){store.Save(next);pipeline.Update(next);SettingsChanged?.Invoke(next);}
     async Task Video(HttpContext c){
         if(!c.WebSockets.IsWebSocketRequest){c.Response.StatusCode=400;return;}if(videoClients.Count>=8){c.Response.StatusCode=429;return;}
-        using var ws=await c.WebSockets.AcceptWebSocketAsync();var id=Guid.NewGuid();var channel=new LatestChannel<byte[]>();videoClients[id]=channel;pipeline.OutputsChanged();channel.Put(pipeline.LatestPng??VideoPipeline.TransparentPng());
-        await Pump(ws,channel,c.RequestAborted);videoClients.TryRemove(id,out _);pipeline.OutputsChanged();
+        using var ws=await c.WebSockets.AcceptWebSocketAsync();var id=Guid.NewGuid();var channel=new LatestChannel<byte[]>();videoClients[id]=channel;pipeline.OutputsChanged();channel.Put(pipeline.LatestPng??pipeline.StandbyPng());
+        try{await Pump(ws,channel,c.RequestAborted);}finally{videoClients.TryRemove(id,out _);pipeline.OutputsChanged();}
     }
     async Task Events(HttpContext c){
         if(!c.WebSockets.IsWebSocketRequest){c.Response.StatusCode=400;return;}if(eventClients.Count>=16){c.Response.StatusCode=429;return;}

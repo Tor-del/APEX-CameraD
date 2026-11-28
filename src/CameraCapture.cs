@@ -1,67 +1,25 @@
-using System.Runtime.InteropServices.WindowsRuntime;
-using Windows.Devices.Enumeration;
-using Windows.Graphics.Imaging;
-using Windows.Media.Capture;
-using Windows.Media.Capture.Frames;
-using Windows.Media.MediaProperties;
-
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
 namespace ApexCamera;
-public sealed record CameraDevice(string Id,string Name) {public override string ToString()=>Name;}
-public sealed record CameraMode(int Width,int Height,int Fps,string Subtype) {public override string ToString()=>$"{Width} × {Height} · {Fps} FPS ({Subtype})";}
+public sealed record CameraDevice(string Id,string Name){public override string ToString()=>Name;}
+public sealed record CameraMode(int Width,int Height,int Fps,string Subtype){public override string ToString()=>$"{Width} × {Height} · {Fps} FPS ({Subtype})";}
 public sealed class CameraCapture : IAsyncDisposable
 {
-    MediaCapture? capture; MediaFrameReader? reader; long number; int busy;bool stopping;
-    MediaStreamType streamType=MediaStreamType.VideoRecord;
-    public event Action<RawFrame>? Frame; public event Action<string>? Failed;
-    public CameraMode? Actual {get;private set;}
-    public CameraMode[] AvailableModes {get;private set;}=[];
-    public string DeviceId {get;private set;}="";
-    public static async Task<CameraDevice[]> Devices()=> (await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture)).Where(d=>!d.Name.Contains("APEX CameraD",StringComparison.OrdinalIgnoreCase)).Select(d=>new CameraDevice(d.Id,d.Name)).ToArray();
-    public async Task<CameraMode[]> Open(string deviceId)
-    {
-        await Stop();stopping=false;AvailableModes=[];DeviceId=deviceId;
-        capture=new MediaCapture();
-        try {
-            await capture.InitializeAsync(new MediaCaptureInitializationSettings {VideoDeviceId=deviceId,StreamingCaptureMode=StreamingCaptureMode.Video,MemoryPreference=MediaCaptureMemoryPreference.Cpu,SharingMode=MediaCaptureSharingMode.ExclusiveControl});
-            capture.Failed+=OnFailed;
-            streamType=capture.FrameSources.Values.Any(s=>s.Info.SourceKind==MediaFrameSourceKind.Color&&s.Info.MediaStreamType==MediaStreamType.VideoRecord)?MediaStreamType.VideoRecord:MediaStreamType.VideoPreview;
-            return AvailableModes=CameraModes.Usable(capture.VideoDeviceController.GetAvailableMediaStreamProperties(streamType).OfType<VideoEncodingProperties>().Select(p=>new CameraMode((int)p.Width,(int)p.Height,(int)Math.Round(p.FrameRate.Numerator/(double)Math.Max(1,p.FrameRate.Denominator)),p.Subtype)));
-        }catch{await Stop();throw;}
-    }
-    public async Task Start(CameraOptions options)
-    {
-        if(capture==null)await Open(options.DeviceId);
-        var modes=capture!.VideoDeviceController.GetAvailableMediaStreamProperties(streamType).OfType<VideoEncodingProperties>().ToArray();
-        var selected=CameraModes.Select(AvailableModes,options)??throw new InvalidOperationException("No camera modes");
-        var mode=modes.First(m=>(int)m.Width==selected.Width&&(int)m.Height==selected.Height&&m.Subtype==selected.Subtype&&(int)Math.Round(m.FrameRate.Numerator/(double)Math.Max(1,m.FrameRate.Denominator))==selected.Fps);
-        await capture.VideoDeviceController.SetMediaStreamPropertiesAsync(streamType,mode);
-        var source=capture.FrameSources.Values.FirstOrDefault(s=>s.Info.SourceKind==MediaFrameSourceKind.Color && s.Info.MediaStreamType==streamType)??capture.FrameSources.Values.FirstOrDefault(s=>s.Info.SourceKind==MediaFrameSourceKind.Color)??throw new InvalidOperationException("No color frame source");
-        reader=await capture.CreateFrameReaderAsync(source,MediaEncodingSubtypes.Bgra8);
-        reader.AcquisitionMode=MediaFrameReaderAcquisitionMode.Realtime;
-        reader.FrameArrived+=Arrived;
-        var result=await reader.StartAsync();if(result!=MediaFrameReaderStartStatus.Success)throw new InvalidOperationException("Camera start: "+result);
-        var fmt=source.CurrentFormat;
-        Actual=new((int)fmt.VideoFormat.Width,(int)fmt.VideoFormat.Height,(int)Math.Round(fmt.FrameRate.Numerator/(double)Math.Max(1,fmt.FrameRate.Denominator)),fmt.Subtype);
-    }
-    void OnFailed(MediaCapture sender,MediaCaptureFailedEventArgs e)=>Failed?.Invoke($"Camera: {e.Message} (0x{e.Code:X})");
-    void Arrived(MediaFrameReader sender,MediaFrameArrivedEventArgs args)
-    {
-        if(stopping||Interlocked.Exchange(ref busy,1)!=0)return;
-        try {
-            using var frame=sender.TryAcquireLatestFrame();
-            using var bitmap=frame?.VideoMediaFrame?.SoftwareBitmap;
-            if(bitmap==null)return;
-            using var converted=SoftwareBitmap.Convert(bitmap,BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore);
-            var bytes=new byte[converted.PixelWidth*converted.PixelHeight*4];converted.CopyToBuffer(bytes.AsBuffer());
-            Frame?.Invoke(new(Interlocked.Increment(ref number),Clock.Ms,DateTimeOffset.UtcNow,converted.PixelWidth,converted.PixelHeight,bytes));
-        }catch(Exception e){if(!stopping)Failed?.Invoke(e.Message);}finally{Volatile.Write(ref busy,0);}
-    }
-    public async Task Stop()
-    {
-        stopping=true;
-        if(reader!=null){reader.FrameArrived-=Arrived;try{await reader.StopAsync();}catch{}reader.Dispose();reader=null;}
-        if(capture!=null){capture.Failed-=OnFailed;capture.Dispose();capture=null;}
-        Actual=null;
-    }
+    readonly Func<ProcessStartInfo> launch;readonly TimeSpan operationTimeout,stopTimeout;
+    Process? process;CaptureFrameChannel? frames;CancellationTokenSource? readStop;Task? reading;long number;
+    public event Action<RawFrame>? Frame;public event Action<string>? Failed;
+    public CameraMode? Actual {get;private set;}public bool Shared {get;private set;}public bool LastStopForced {get;private set;}
+    public CameraMode[] AvailableModes {get;private set;}=[];public string DeviceId {get;private set;}="";
+    public CameraCapture(Func<ProcessStartInfo>? launch=null,TimeSpan? operationTimeout=null,TimeSpan? stopTimeout=null){this.launch=launch??StartInfo;this.operationTimeout=operationTimeout??TimeSpan.FromSeconds(15);this.stopTimeout=stopTimeout??TimeSpan.FromSeconds(5);}
+    static ProcessStartInfo StartInfo(){var executable=Environment.ProcessPath??throw new IOException("Executable unavailable");var info=new ProcessStartInfo(executable){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};if(Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase))info.ArgumentList.Add(typeof(CameraCapture).Assembly.Location);info.ArgumentList.Add("--capture-host");info.ArgumentList.Add(Environment.ProcessId.ToString());return info;}
+    public static Task<CameraDevice[]> Devices()=>WindowsCameraCapture.Devices().WaitAsync(TimeSpan.FromSeconds(10));
+    async Task<CaptureReply> Send(CaptureCommand command,TimeSpan timeout){var p=process??throw new IOException("Capture host is not running");async Task<CaptureReply> Exchange(){await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(command));await p.StandardInput.FlushAsync();var line=await p.StandardOutput.ReadLineAsync();var reply=line==null?throw new IOException("Camera process exited"):JsonSerializer.Deserialize<CaptureReply>(line)??throw new InvalidDataException();if(reply.Error!=null)throw new IOException(reply.Error);return reply;}return await Exchange().WaitAsync(timeout);}
+    public async Task<CameraMode[]> Open(string deviceId){await Stop();DeviceId=deviceId;AvailableModes=[];var token=Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));frames=new(token,true);try{var info=launch();info.UseShellExecute=false;info.CreateNoWindow=true;info.WindowStyle=ProcessWindowStyle.Hidden;info.RedirectStandardInput=true;info.RedirectStandardOutput=true;process=Process.Start(info)??throw new IOException("Capture host failed to start");var reply=await Send(new("open",Device:deviceId,Token:token),operationTimeout);Shared=reply.Shared;return AvailableModes=reply.Modes??[];}catch{await Abort();throw;}}
+    public async Task Start(CameraOptions options){if(process==null)await Open(options.DeviceId);try{var reply=await Send(new("start",Options:options),operationTimeout);Actual=reply.Actual;Shared=reply.Shared;readStop=new();var token=readStop.Token;var channel=frames!;var source=process!;reading=Task.Run(()=>{try{while(!token.IsCancellationRequested){channel.Wait();if(token.IsCancellationRequested)break;var item=channel.Read();if(item.Error!=null){Failed?.Invoke(item.Error);break;}if(item.Frame is {} frame){if(Actual is {} actual)Actual=actual with{Width=frame.Width,Height=frame.Height};Frame?.Invoke(frame with{Number=Interlocked.Increment(ref number)});}if(source.HasExited){Failed?.Invoke("Camera process exited unexpectedly");break;}}}catch(Exception e){if(!token.IsCancellationRequested)Failed?.Invoke(e.Message);}});}catch{await Abort();throw;}}
+    async Task Cleanup(bool kill){var p=process;process=null;readStop?.Cancel();try{if(p!=null){try{if(kill&&!p.HasExited)try{p.Kill();}catch(InvalidOperationException)when(p.HasExited){}await p.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3));}finally{p.Dispose();}}}finally{if(reading!=null)await reading;reading=null;readStop?.Dispose();readStop=null;frames?.Dispose();frames=null;Actual=null;Shared=false;}}
+    async Task Abort(){LastStopForced=true;await Cleanup(true);}
+    public async Task Stop(){LastStopForced=false;if(process==null){await Cleanup(false);return;}readStop?.Cancel();try{await Send(new("stop"),stopTimeout);await process.WaitForExitAsync().WaitAsync(stopTimeout);}catch{LastStopForced=true;}await Cleanup(LastStopForced);}
     public async ValueTask DisposeAsync()=>await Stop();
 }

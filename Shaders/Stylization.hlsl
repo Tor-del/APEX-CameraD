@@ -11,6 +11,7 @@ cbuffer Settings : register(b0){
     float4 parameters; // intensity, radius/width, smoothing/sensitivity, levels/softness
     float4 ink; // linear RGB
     float4 maskOptions; // crop Y, segmentation feathering
+    float4 motion;
 };
 struct VSOut {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
 float3 toSrgb(float3 c){return float3(c.r<=0.0031308?12.92*c.r:1.055*pow(max(c.r,0),1/2.4)-0.055,c.g<=0.0031308?12.92*c.g:1.055*pow(max(c.g,0),1/2.4)-0.055,c.b<=0.0031308?12.92*c.b:1.055*pow(max(c.b,0),1/2.4)-0.055);}
@@ -49,7 +50,7 @@ float4 PS(VSOut input):SV_TARGET{
             }}
         }
         float3 smoothed=saturate(sum/max(total,0.00001));float value=max(smoothed.r,max(smoothed.g,smoothed.b));float quantized=round(value*(parameters.w-1))/(parameters.w-1);float tone=lerp(value,quantized,0.65);result=value>0.00001?smoothed*(tone/value):smoothed;
-    }else{
+    }else if(options.x<1.5){
         float2 gradient=0,alphaGradient=0;
         [loop] for(int y=-1;y<=1;y++){[loop] for(int x=-1;x<=1;x++){
             if(x==0&&y==0)continue;float2 position=uv+float2(x,y)*parameters.y/size.xy;
@@ -62,5 +63,6 @@ float4 PS(VSOut input):SV_TARGET{
         float amount=smoothstep(threshold,threshold+max(0.005,parameters.w*0.25),edge);
         result=toSrgb(lerp(base.rgb,ink.rgb,amount));
     }
+    if(options.x>1.5){float band=floor(uv.y*size.y/parameters.w);float t=motion.x*parameters.z;float displacement=(sin(band*2.17+t*6.283185)*0.6+sin(band*0.37-t*2.4)*0.4)*parameters.y;float2 position=uv+float2(displacement/size.x,0);float4 shifted=sampleImage(position);return float4(lerp(base.rgb,shifted.rgb,parameters.x*region*coverage(position)*shifted.a),base.a);}
     return float4(lerp(base.rgb,toLinear(saturate(result)),parameters.x*region),base.a);
 }
