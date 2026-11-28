@@ -1,6 +1,6 @@
 namespace ApexCamera;
 public static class EffectCatalog
 {
-    public static readonly string[] Ids=["chromatic","glitch","scanlines","vignette","monochrome","color_adjust","letterbox","sepia","selective_color","film_grain","posterize","pixelate"];
+    public static readonly string[] Ids=["chromatic","glitch","scanlines","vignette","monochrome","color_adjust","letterbox","sepia","selective_color","film_grain","posterize","pixelate","outline","cartoon"];
     public static bool IsSupported(string? id)=>id!=null&&Ids.Contains(id);
 }

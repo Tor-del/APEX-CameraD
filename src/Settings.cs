@@ -22,15 +22,19 @@ public sealed record EffectOptions
     public float Columns { get; init; } = 5; public int NoiseSize { get; init; } = 64;
     public float ColorShift { get; init; } = 3; public string Trigger { get; init; } = "random";
     public float Density { get; init; } = 125; public float Speed { get; init; }
-    public float Gamma {get;init;}=1;public float Contrast {get;init;}public float Brightness {get;init;}
+    public float Gamma {get;init;}=1;public float Contrast {get;init;}public float Brightness {get;init;}public float Hue {get;init;}
     public float VignetteRadius {get;init;}=.5f;public float VignetteSoftness {get;init;}=.8f;
     public float BarHeight {get;init;}=12;
     public float GrainSize {get;init;}=1;public int ColorLevels {get;init;}=6;public int PixelSize {get;init;}=12;
+    public float OutlineWidth {get;init;}=1.5f;public float OutlineSensitivity {get;init;}=60;public float OutlineSoftness {get;init;}=20;public string OutlineColor {get;init;}="#161616";
+    public float CartoonRadius {get;init;}=3;public float CartoonSmoothness {get;init;}=65;
     public string KeyColor {get;init;}="#FF0000";public float ColorTolerance {get;init;}=10;public float ColorSoftness {get;init;}=5;public float MinSaturation {get;init;}=25;
     public static EffectOptions Create(string id) => new() { Id = id, Intensity = id == "scanlines" ? 25 : id=="vignette"?60:id=="film_grain"?15:100 };
     public EffectOptions Normalize() => this with {
         Target = Id!="letterbox"&&Target is "person" or "background" ? Target : "frame",
         GrainSize=Clamp(GrainSize,1,8),ColorLevels=Math.Clamp(ColorLevels,2,32),PixelSize=Math.Clamp(PixelSize,2,100),
+        Hue=Clamp(Hue,-180,180),
+        OutlineWidth=Clamp(OutlineWidth,.5f,5),OutlineSensitivity=Clamp(OutlineSensitivity,0,100),OutlineSoftness=Clamp(OutlineSoftness,1,100),OutlineColor=System.Text.RegularExpressions.Regex.IsMatch(OutlineColor??"","^#[0-9a-fA-F]{6}$")?OutlineColor!:"#161616",CartoonRadius=Clamp(CartoonRadius,1,8),CartoonSmoothness=Clamp(CartoonSmoothness,0,100),
         Gamma=Clamp(Gamma,.1f,3),Contrast=Clamp(Contrast,-100,100),Brightness=Clamp(Brightness,-100,100),VignetteRadius=Clamp(VignetteRadius,0,1.4f),VignetteSoftness=Clamp(VignetteSoftness,.01f,1.4f),BarHeight=Clamp(BarHeight,0,45),KeyColor=System.Text.RegularExpressions.Regex.IsMatch(KeyColor??"","^#[0-9a-fA-F]{6}$")?KeyColor!:"#FF0000",ColorTolerance=Clamp(ColorTolerance,0,180),ColorSoftness=Clamp(ColorSoftness,.1f,90),MinSaturation=Clamp(MinSaturation,0,100),
         OffsetX = Clamp(OffsetX,-80,80), OffsetY = Clamp(OffsetY,-80,80), Modulation=Clamp(Modulation,0,100), Intensity=Clamp(Intensity,0,100),
         Weak=Clamp(Weak,0,100),Strong=Clamp(Strong,0,100),Probability=Clamp(Probability,0,100),Columns=Clamp(Columns,1,100),ColorShift=Clamp(ColorShift,0,50),

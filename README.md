@@ -19,7 +19,7 @@ Camera and recognition are off on first launch. Each recognition module has its 
 
 ## Effects and media
 
-Add collapsible effect cards and use their eye buttons to toggle them: chromatic aberration, glitch, scanlines, vignette, black and white, gamma/contrast/brightness, letterbox, sepia, selective color, film grain, posterization and pixelation. Most effects can target the person, background or whole frame. Letterbox covers the whole frame. Effects use a fixed processing order; media attachments are composited afterwards.
+Add collapsible effect cards and use their eye buttons to toggle them: chromatic aberration, glitch, scanlines, vignette, black and white, color correction (gamma, contrast, brightness, hue), letterbox, sepia, selective color, film grain, posterization, pixelation, outlines and cartoon fill. Most effects can target the person, background or whole frame. Letterbox covers the whole frame. Effects use a fixed processing order. Cartoon fill uses edge-aware smoothing and color quantization; outlines add adjustable colored edges after the fill. Both respect the selected segmentation region and preserve alpha. Media attachments are composited afterwards.
 
 Background modes include original, transparent, blur, solid color, image and video. Add multiple images or silent looping videos to face landmarks, hands or body bones, with offset, scale and rotation. Missing or stale tracking hides the corresponding attachment.
 
@@ -31,7 +31,7 @@ An integration requests local API access and may propose up to 16 named gesture 
 
 ## Settings and updates
 
-Settings include language, theme, start minimized, start with Windows and close confirmation. Both startup options are off by default. Closing asks for confirmation with a **Don't ask again** checkbox; the confirmation can be restored in Settings. Closing to the tray is optional.
+Settings include language, theme, start minimized, start with Windows and close confirmation. Both startup options are off by default. Closing asks for confirmation with a **Don't ask again** checkbox; the confirmation can be restored in Settings. Closing to the tray is optional; its confirmation also offers Exit.
 
 **About** shows the installed version and checks GitHub Releases for updates. The same update dialog is used at launch and for manual checks: download installer, not now, or skip this release. Downloads open directly from GitHub in your browser; installation remains under your control. Local camera processing works offline.
 

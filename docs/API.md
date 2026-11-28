@@ -108,17 +108,21 @@ All read grants can read recognition rules and events, including ownership label
 - `PATCH /api/v1/effects/{id}`: update supported fields of an existing effect, without changing its ID.
 - `POST /api/v1/presets/{id}/activate`: activate a saved preset; UI preferences are retained.
 
-Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
+Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
 
 | Effect | Fields |
 | --- | --- |
-| color_adjust | gamma 0.1–3, contrast / brightness -100–100 |
+| color_adjust | gamma 0.1–3, contrast / brightness -100–100, hue -180–180° |
 | vignette | vignetteRadius 0–1.4, vignetteSoftness 0.01–1.4 |
 | letterbox | barHeight 0–45, percentage of each bar |
 | selective_color | keyColor #RRGGBB, colorTolerance 0–180°, colorSoftness 0.1–90°, minSaturation 0–100 |
 | film_grain | grainSize 1–8 pixels |
 | posterize | colorLevels 2–32 per channel |
 | pixelate | pixelSize 2–100 pixels |
+| outline | outlineWidth 0.5–5 pixels, outlineSensitivity 0–100, outlineSoftness 1–100, outlineColor #RRGGBB |
+| cartoon | cartoonRadius 1–8 pixels, cartoonSmoothness 0–100, colorLevels 2–32 per channel |
+
+Cartoon fill and outlines run as separate native GPU passes after primary color grading and before media overlays. Cartoon fill runs before outlines, regardless of card order. Intensity 0 bypasses the effect. Person/background targets use transformed segmentation masks; filtering excludes pixels outside the selected region and blends at soft mask edges. Output alpha is retained.
 
 ## OBS
 

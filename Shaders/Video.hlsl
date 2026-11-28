@@ -16,7 +16,7 @@ cbuffer Params : register(b0) {
     float4 glitch; // active, columns, random, strength
     float4 seeds; // seed xy, distortion xy
     float4 target; // ca/glitch/scan scope: frame=0 person=1 bg=2; cropY
-    float4 misc; // color shift, source width, source height, unused
+    float4 misc; // color shift, source width, source height, hue shift in turns
     float4 tone; // gamma, contrast, brightness, scope (-1 disabled)
     float4 monoSepia; // mono amount/scope, sepia amount/scope
     float4 colorKey; // sRGB target color, minimum saturation
@@ -78,7 +78,7 @@ float3 toLinear(float3 c){return float3(c.r<=0.04045?c.r/12.92:pow((c.r+0.055)/1
 float2 hueSat(float3 c){float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),d=hi-lo;if(d<0.00001)return 0;float h=hi==c.r?(c.g-c.b)/d:hi==c.g?2+(c.b-c.r)/d:4+(c.r-c.g)/d;return float2(frac(h/6+1),d/max(hi,0.00001));}
 float4 colorGrade(float4 value,float2 uv,float layer){
     if((((uint)matte.y)&(1u<<(uint)layer))==0||value.a<0.00001)return value;float3 c=value.rgb/value.a;
-    if(tone.w==layer){float3 s=toSrgb(c);s=pow(saturate(s),1/max(tone.x,0.1));s=(s-0.5)*(1+tone.y)+0.5+tone.z;c=toLinear(saturate(s));}
+    if(tone.w==layer){float3 s=toSrgb(c);s=pow(saturate(s),1/max(tone.x,0.1));s=saturate((s-0.5)*(1+tone.y)+0.5+tone.z);if(misc.w!=0){float2 hs=hueSat(s);float3 rgb=saturate(abs(frac(hs.x+misc.w+float3(0,2.0/3.0,1.0/3.0))*6-3)-1);s=max(s.r,max(s.g,s.b))*lerp(float3(1,1,1),rgb,hs.y);}c=toLinear(s);}
     if(monoSepia.y==layer&&monoSepia.x>0)c=lerp(c,dot(c,float3(0.2126,0.7152,0.0722)).xxx,monoSepia.x);
     if(monoSepia.w==layer&&monoSepia.z>0){float3 s=toSrgb(c);float3 sep=saturate(float3(dot(s,float3(0.393,0.769,0.189)),dot(s,float3(0.349,0.686,0.168)),dot(s,float3(0.272,0.534,0.131))));c=lerp(c,toLinear(sep),monoSepia.z);}
     if(selection.y==layer&&selection.x>0){float2 hs=hueSat(toSrgb(c)),key=hueSat(colorKey.rgb);float distance=abs(hs.x-key.x);distance=min(distance,1-distance);float keep=(1-smoothstep(selection.z,selection.z+selection.w,distance))*smoothstep(colorKey.w-0.05,colorKey.w+0.05,hs.y)*(key.y>0.05?1:0);float luma=dot(c,float3(0.2126,0.7152,0.0722));c=lerp(c,lerp(luma.xxx,c,keep),selection.x);}
