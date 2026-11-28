@@ -8,7 +8,8 @@
 
 Камера → постэффекты → прозрачный фон → источник «Браузер» в OBS. Нажмите на превью, чтобы открыть полный ролик на GitHub.
 
-[![Полный обзор приложения](docs/media/overview-ru.png)](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-ru.mp4)
+https://github.com/user-attachments/assets/53761256-3f3e-4e9a-8a5f-f340667fb0e9
+
 
 ## Распознавание и интеграции
 
