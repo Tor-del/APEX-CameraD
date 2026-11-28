@@ -6,11 +6,12 @@ using System.Security.Principal;
 
 namespace ApexCamera;
 public sealed record CameraOptions(string DeviceId = "", int Width = 1280, int Height = 720, int Fps = 30, string Subtype = "");
-public sealed record ImageOptions(bool Mirror = false, int Rotation = 0, float Zoom = 1, float CropX = 0, float CropY = 0);
+public sealed record ImageOptions(bool Mirror = false, int Rotation = 0, float Zoom = 1, float CropX = 0, float CropY = 0,bool Enabled=true);
 public sealed record EffectOptions
 {
     public float CropLeft {get;init;}public float CropRight {get;init;}public float CropTop {get;init;}public float CropBottom {get;init;}public bool CropResize {get;init;}
     public float TransformScaleX {get;init;}=100;public float TransformScaleY {get;init;}=100;public float TransformX {get;init;}public float TransformY {get;init;}public float TransformRotation {get;init;}public bool TransformFlipX {get;init;}public bool TransformFlipY {get;init;}
+    public float ParticleAmount {get;init;}=50;
     public int ParticleDuration {get;init;}=1400;public float ParticleSize {get;init;}=6;public float ParticleTravel {get;init;}=180;
     public string Id { get; init; } = "chromatic";
     public bool Enabled { get; init; } = true;
@@ -42,7 +43,7 @@ public sealed record EffectOptions
         return this with {
         CropLeft=left/horizontal,CropRight=right/horizontal,CropTop=top/vertical,CropBottom=bottom/vertical,
         TransformScaleX=Clamp(TransformScaleX,10,400),TransformScaleY=Clamp(TransformScaleY,10,400),TransformX=Clamp(TransformX,-100,100),TransformY=Clamp(TransformY,-100,100),TransformRotation=Clamp(TransformRotation,-180,180),
-        ParticleDuration=Math.Clamp(ParticleDuration,200,10000),ParticleSize=Clamp(ParticleSize,2,32),ParticleTravel=Clamp(ParticleTravel,20,600),
+        ParticleAmount=Clamp(ParticleAmount,0,100),ParticleDuration=Math.Clamp(ParticleDuration,200,10000),ParticleSize=Clamp(ParticleSize,2,32),ParticleTravel=Clamp(ParticleTravel,20,600),
         Target = Id=="aura"?"person":Id is not("letterbox" or "mask" or "crop" or "transform")&&Target is "person" or "background" ? Target : "frame",
         MaskShape=MaskShape is "square" or "rounded" or "star" or "image"?MaskShape:"circle",MaskImage=MaskImage??"",MaskChannel=MaskChannel is "alpha" or "brightness"?MaskChannel:"auto",MaskScale=Clamp(MaskScale,.05f,2),MaskX=Clamp(MaskX,-1,1),MaskY=Clamp(MaskY,-1,1),MaskRotation=Clamp(MaskRotation,-180,180),MaskFeather=Clamp(MaskFeather,0,40),GrainSize=Clamp(GrainSize,1,8),GrainSpeed=Clamp(GrainSpeed,0,300),GrainDirection=Clamp(GrainDirection,0,360),GrainEvolution=Clamp(GrainEvolution,0,60),VhsShift=Clamp(VhsShift,0,80),VhsBandHeight=Clamp(VhsBandHeight,1,40),VhsSpeed=Clamp(VhsSpeed,0,5),ColorLevels=Math.Clamp(ColorLevels,2,32),PixelSize=Math.Clamp(PixelSize,2,100),
         Hue=Clamp(Hue,-180,180),
@@ -72,6 +73,8 @@ public sealed record Settings
 {
     // Away fields retain their serialized location for compatibility with existing presets.
     public ObsOptions Obs {get;init;}=new();
+    [JsonIgnore] public ImageOptions ActiveImage=>Image.Enabled?Image:new();
+    public SourceCropOptions SourceCrop {get;init;}=new();
     public VirtualOutputOptions VirtualOutput {get;init;}=new();
     public MediaAttachment[] Attachments {get;init;}=[];
     public RecognitionRule[] RecognitionRules {get;init;}=RecognitionCatalog.Defaults();
@@ -88,7 +91,7 @@ public sealed record Settings
             Image=i with {Rotation=i.Rotation is 90 or 180 or 270?i.Rotation:0,Zoom=EffectOptions.Clamp(i.Zoom,1,4),CropX=EffectOptions.Clamp(i.CropX,-1,1),CropY=EffectOptions.Clamp(i.CropY,-1,1)},
             Effects=(Effects??[]).Where(e=>e!=null && EffectCatalog.IsSupported(e.Id)).DistinctBy(e=>e.Id).Select(e=>e.Normalize()).ToArray(),
             Background=b with {Mode=b.Mode is "transparent" or "blur" or "color" or "image" or "video"?b.Mode:"original",Color=System.Text.RegularExpressions.Regex.IsMatch(b.Color??"","^#[0-9a-fA-F]{6}$")?b.Color!:"#253148",Media=b.Media??"",Blur=EffectOptions.Clamp(b.Blur,0,40),Softness=EffectOptions.Clamp(b.Softness,.01f,.5f),Smoothing=EffectOptions.Clamp(b.Smoothing,0,.95f),MaxMaskAge=Math.Clamp(b.MaxMaskAge,50,1000)},
-            VirtualOutput=(VirtualOutput??new()).Normalize(),Obs=(Obs??new()).Normalize(),Attachments=(Attachments??[]).Where(a=>a!=null&&a.Module is "face" or "hands" or "pose").Select(a=>a.Normalize()).DistinctBy(a=>a.Id).ToArray(),
+            SourceCrop=(SourceCrop??new()).Normalize(),VirtualOutput=(VirtualOutput??new()).Normalize(),Obs=(Obs??new()).Normalize(Effects),Attachments=(Attachments??[]).Where(a=>a!=null&&a.Module is "face" or "hands" or "pose").Select(a=>a.Normalize()).DistinctBy(a=>a.Id).ToArray(),
             RecognitionRules=RecognitionCatalog.Normalize(RecognitionRules),
             Models=m with {Segmentation=Obs?.AwayEnabled==true||b.Mode is "transparent" or "blur" or "color" or "image" or "video"||(Effects??[]).Any(e=>e!=null&&e.Enabled&&EffectCatalog.IsSupported(e.Id)&&e.Id is not("letterbox" or "mask" or "crop" or "transform")&&e.Target is "person" or "background"),FaceProcessing=m.Processing("face").Normalize(),HandsProcessing=m.Processing("hands").Normalize(),PoseProcessing=m.Processing("pose").Normalize(),FaceSmoothing=EffectOptions.Clamp(m.FaceSmoothing,0,.9f)},
             Ui=u with {Theme=u.Theme is "light" or "dark"?u.Theme:"system",Language=u.Language=="en"?"en":"ru"},

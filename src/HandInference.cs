@@ -44,7 +44,7 @@ public sealed class HandInference : IDisposable
             var points=new HandPoint[21];for(int i=0;i<21;i++){var p=Source(coords[i*3]/224,coords[i*3+1]/224);points[i]=new(i,p.X/f.Width,p.Y/f.Height,coords[i*3+2]*side/224/f.Width);}
             var xyz=Enumerable.Range(0,21).Select(i=>new Vector3(world[i*3],world[i*3+1],world[i*3+2])).ToArray();hands.Add(new(probability>.5f?"right":"left",probability,confidence,HandGestures.Classify(xyz,points,f.Width/(float)f.Height),points));
         }
-        return new(1,session,f.Number,f.CapturedMs,f.CapturedUtc,Clock.Ms,hands.Count>0?"present":"lost","hands",hands.ToArray(),settings.Image);
+        return new(1,session,f.Number,f.CapturedMs,f.CapturedUtc,Clock.Ms,hands.Count>0?"present":"lost","hands",hands.ToArray(),settings.ActiveImage);
     }
     public void Dispose(){detector.Dispose();landmarks.Dispose();}
 }

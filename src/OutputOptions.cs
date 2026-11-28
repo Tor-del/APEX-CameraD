@@ -1,9 +1,21 @@
 using System.Text.RegularExpressions;
 
 namespace ApexCamera;
-public sealed record ObsOptions(bool AwayEnabled=false,int AbsenceDelay=3000,string AwayMode="transparent",string Color="#253148",string Media="",float Opacity=1,string AwayEffect="",string ReturnEffect="",int TransitionDuration=1400)
+public sealed record ReturnAssemblyOptions(bool Enabled=false,int Duration=1400,float ParticleSize=6,float ParticleTravel=180)
 {
-    public ObsOptions Normalize()=>this with{AwayEffect=EffectCatalog.IsSupported(AwayEffect)?AwayEffect:"",ReturnEffect=EffectCatalog.IsSupported(ReturnEffect)?ReturnEffect:"",TransitionDuration=Math.Clamp(TransitionDuration,200,10000),AbsenceDelay=Math.Clamp(AbsenceDelay,0,60000),AwayMode=AwayMode is "color" or "image" or "video"?AwayMode:"transparent",Color=Regex.IsMatch(Color??"","^#[0-9a-fA-F]{6}$")?Color!:"#253148",Media=Media??"",Opacity=EffectOptions.Clamp(Opacity,0,1)};
+    public ReturnAssemblyOptions Normalize()=>this with{Duration=Math.Clamp(Duration,200,10000),ParticleSize=EffectOptions.Clamp(ParticleSize,2,32),ParticleTravel=EffectOptions.Clamp(ParticleTravel,20,600)};
+}
+public sealed record ObsOptions(bool AwayEnabled=false,int AbsenceDelay=3000,string AwayMode="camera",string Color="#253148",string Media="",float Opacity=1,string AwayEffect="",string ReturnEffect="",int TransitionDuration=1400,EffectOptions[]? AwayEffects=null,int AwayDuration=-1,int ReturnDuration=-1,ReturnAssemblyOptions? ReturnAssembly=null)
+{
+    public ObsOptions Normalize(EffectOptions[]? legacyEffects=null){
+        var effects=AwayEffects;
+        // Snapshot legacy selections once; subsequent edits never read the ordinary effect list.
+        if(effects==null)effects=EffectCatalog.IsSupported(AwayEffect)?[((legacyEffects??[]).FirstOrDefault(e=>e.Id==AwayEffect)??EffectOptions.Create(AwayEffect)) with{Enabled=true}]:[];
+        return this with{AwayEffects=effects.Where(e=>e!=null&&EffectCatalog.IsSupported(e.Id)).DistinctBy(e=>e.Id).Select(e=>e.Normalize()).ToArray(),
+            AwayEffect="",ReturnEffect="",AwayDuration=Math.Clamp(AwayDuration<0?TransitionDuration:AwayDuration,0,10000),ReturnDuration=Math.Clamp(ReturnDuration<0?TransitionDuration:ReturnDuration,0,10000),
+            ReturnAssembly=(ReturnAssembly??new(Enabled:ReturnEffect=="reintegrate",Duration:TransitionDuration)).Normalize(),
+            TransitionDuration=Math.Clamp(TransitionDuration,200,10000),AbsenceDelay=Math.Clamp(AbsenceDelay,0,60000),AwayMode=AwayMode is "camera" or "color" or "image" or "video"?AwayMode:"transparent",Color=Regex.IsMatch(Color??"","^#[0-9a-fA-F]{6}$")?Color!:"#253148",Media=Media??"",Opacity=EffectOptions.Clamp(Opacity,0,1)};
+    }
 }
 public sealed record MediaAttachment
 {

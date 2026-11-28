@@ -11,16 +11,34 @@ public sealed partial class MainWindow
         IEnumerable<FrameworkElement> Elements(DependencyObject node){if(node is FrameworkElement e)yield return e;for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)foreach(var child in Elements(VisualTreeHelper.GetChild(node,i)))yield return child;}
         try{
             foreach(var language in new[]{"ru","en"}){
-                pipeline.Update(original with{Ui=original.Ui with{Language=language},Obs=new(AwayEnabled:true,AwayMode:"color",AwayEffect:"disintegrate",ReturnEffect:"reintegrate"),VirtualOutput=new(true,"#00FF00")});
-                page="presence";BuildShell();UpdateLayout();
-                var choices=Elements(body).OfType<ComboBox>().ToArray();
-                if(choices.Length!=3||choices[1].Items.Count!=EffectCatalog.Ids.Length+1||choices[1].SelectedIndex!=18||choices[2].SelectedIndex!=19)throw new InvalidOperationException("Presence transition selectors are missing or incorrect");
+                pipeline.Update(original with{Ui=original.Ui with{Language=language},Obs=new(AwayEnabled:true,AwayMode:"camera",AwayEffects:[EffectOptions.Create("vhs") with{VhsShift=20},EffectOptions.Create("disintegrate") with{ParticleAmount=70}],AwayDuration:1500,ReturnDuration:800,ReturnAssembly:new(true)),Effects=[EffectOptions.Create("vhs") with{VhsShift=9}],VirtualOutput=new(true,"#00FF00")});
+                expandedEffects.Add("away:vhs");page="presence";BuildShell();UpdateLayout();
+                var group=Elements(body).Single(e=>e.Name=="AwayEffectGroup");
+                if(!Elements(group).Any(e=>e.Name=="AddAwayEffect")||((Expander)Elements(body).Single(e=>e.Name=="ReturnAssemblySettings")).IsExpanded)throw new InvalidOperationException("Away list must be enclosed and return settings initially collapsed");
+                var header=Elements(body).OfType<Button>().Single(b=>b.Name=="EffectHeader"&&b.Tag as string=="away:vhs");var card=(FrameworkElement)((FrameworkElement)header.Parent).Parent;
+                var sliders=Elements(card).OfType<Slider>().ToArray();sliders[1].Value=22;
+                if(pipeline.Settings.Obs.AwayEffects!.Single(e=>e.Id=="vhs").VhsShift!=22||pipeline.Settings.Effects.Single().VhsShift!=9)throw new InvalidOperationException("Away controls modified ordinary effects or failed to save");
+                var eye=Elements(card).OfType<Button>().Single(b=>b.Name=="EffectEye");eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if(pipeline.Settings.Obs.AwayEffects!.Single(e=>e.Id=="vhs").Enabled||!pipeline.Settings.Effects.Single().Enabled)throw new InvalidOperationException("Away eye affects ordinary effects");eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 pageScroll!.ScrollToHome();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await capture(this,"presence-"+language);
                 pageScroll.ScrollToEnd();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await capture(this,"presence-transitions-"+language);
                 page="obs";BuildPage();if(Elements(body).Any(e=>e.Name=="ObsAwayColor"))throw new InvalidOperationException("Presence controls remain on OBS page");
-                page="vcam";BuildPage();UpdateLayout();var chroma=Elements(body).OfType<CheckBox>().Single(e=>e.Name=="VirtualChromaKeyEnabled");
-                if(chroma.IsChecked!=true)throw new InvalidOperationException("Virtual chroma key toggle did not restore settings");
-                await capture(this,"virtual-chroma-"+language);
+                page="vcam";BuildPage();UpdateLayout();var chroma=Elements(body).OfType<CheckBox>().Single(e=>e.Name=="VirtualChromaKeyEnabled");if(chroma.IsChecked!=true)throw new InvalidOperationException("Virtual chroma toggle lost settings");await capture(this,"virtual-chroma-"+language);
+                page="camera";pipeline.Update(pipeline.Settings with{Image=original.Image});expandedCameraBlocks.Clear();BuildPage();UpdateLayout();
+                if(Elements(body).Single(e=>e.Name=="FramingContent").Visibility!=Visibility.Collapsed||Elements(body).Single(e=>e.Name=="SourceCropContent").Visibility!=Visibility.Collapsed)throw new InvalidOperationException("Camera processing blocks must start collapsed");
+                ((Button)Elements(body).Single(e=>e.Name=="SourceCropHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)Elements(body).Single(e=>e.Name=="FramingHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Apply(s=>s with{Image=s.Image with{Mirror=true,Rotation=90}});var framingToggle=(CheckBox)Elements(body).Single(e=>e.Name=="FramingEnabled");framingToggle.IsChecked=false;
+                if(pipeline.Settings.ActiveImage.Rotation!=0||pipeline.Settings.Image.Rotation!=90||Elements(body).Single(e=>e.Name=="FramingContent").Visibility!=Visibility.Visible)throw new InvalidOperationException("Framing toggle must bypass stored values without changing expansion");
+                ((Button)Elements(body).Single(e=>e.Name=="FramingHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if(pipeline.Settings.Image.Enabled)throw new InvalidOperationException("Framing expansion must not enable processing");
+                var sourceLeft=Elements(body).Single(e=>e.Name=="SourceCropLeft");Elements(sourceLeft).OfType<Slider>().Single().Value=160;
+                if(pipeline.Settings.SourceCrop.Left!=160||pipeline.Settings.Camera!=original.Camera)throw new InvalidOperationException("Source crop changed capture mode or did not save");var cropToggle=(CheckBox)Elements(body).Single(e=>e.Name=="SourceCropEnabled");cropToggle.IsChecked=false;
+                if(pipeline.Settings.SourceCrop.Enabled||pipeline.Settings.SourceCrop.Left!=160||Elements(body).Single(e=>e.Name=="SourceCropContent").Visibility!=Visibility.Visible)throw new InvalidOperationException("Source crop toggle must retain values and leave its spoiler open");
+                cropToggle.IsChecked=true;((Button)Elements(body).Single(e=>e.Name=="SourceCropHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if(!pipeline.Settings.SourceCrop.Enabled||Elements(body).Single(e=>e.Name=="SourceCropContent").Visibility!=Visibility.Collapsed)throw new InvalidOperationException("Collapsing crop must not disable it");
+                ((Button)Elements(body).Single(e=>e.Name=="SourceCropHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));sourceLeft.BringIntoView();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await capture(this,"source-crop-"+language);
+                pipeline.Update(pipeline.Settings with{SourceCrop=new()});
             }
         }finally{pipeline.Update(original);BuildShell();}
     }

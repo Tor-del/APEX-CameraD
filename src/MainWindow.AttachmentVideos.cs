@@ -10,7 +10,7 @@ public sealed partial class MainWindow
     AttachmentMedia VideoMedia(string id)=>id==VideoPipeline.PresenceMediaId?pipeline.PresenceMedia:pipeline.AttachmentMedia;
     void SyncAttachmentVideos(){
         var settings=pipeline.Settings;mediaTimer.Interval=TimeSpan.FromMilliseconds(1000d/Math.Clamp(settings.OutputFps,1,30));var active=settings.Attachments.Where(a=>a.Enabled&&AttachmentMedia.IsVideo(a.Media)&&pipeline.CameraState=="running"&&(a.Module=="face"?settings.Models.Face:a.Module=="hands"?settings.Models.Hands:settings.Models.Pose)).ToDictionary(a=>a.Id);
-        if(pipeline.AwayActive&&settings.Obs.AwayEnabled&&settings.Obs.AwayMode=="video"&&settings.Obs.Media!=""&&pipeline.CameraState=="running")active[VideoPipeline.PresenceMediaId]=new(){Id=VideoPipeline.PresenceMediaId,Media=settings.Obs.Media};
+        if(pipeline.AwayOutputNeeded&&settings.Obs.AwayEnabled&&settings.Obs.AwayMode=="video"&&settings.Obs.Media!=""&&pipeline.CameraState=="running")active[VideoPipeline.PresenceMediaId]=new(){Id=VideoPipeline.PresenceMediaId,Media=settings.Obs.Media};
         foreach(var id in attachmentVideos.Keys.Where(id=>!active.TryGetValue(id,out var a)||a.Media!=attachmentVideos[id].Path).ToArray()){var item=attachmentVideos[id];item.Active=false;item.Player.Close();VideoMedia(id).SetVideo(id,item.Path,null);attachmentVideos.Remove(id);}
         foreach(var attachment in active.Values){
             if(attachmentVideos.ContainsKey(attachment.Id))continue;if(!File.Exists(attachment.Media)){VideoMedia(attachment.Id).Errors[attachment.Id]=T("Видеофайл недоступен","Video file unavailable");continue;}

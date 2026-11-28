@@ -1,21 +1,20 @@
 namespace ApexCamera;
-
 public sealed record FrameTransition(OutputFrame From,EffectOptions Effect,float Progress);
+public sealed record PresenceMix(float AwayAmount,float AssemblyProgress);
 
-// Render-worker state. Reversing a transition starts from the last displayed frame.
+// Capture-time envelope. Both streams stay live; interrupted transitions continue from their current weight.
 public sealed class PresenceTransition
 {
-    bool away;double started;OutputFrame? from;EffectOptions? effect;int duration;
-    public void Reset(){away=false;from=null;effect=null;}
-    public FrameTransition? Update(bool active,double capturedMs,ObsOptions options,OutputFrame? previous,EffectOptions[]? effects=null){
+    bool away,assembling;double started,assemblyStarted;float from,target;int duration;
+    float Amount(double now)=>duration<=0?target:from+(target-from)*(float)Math.Clamp((now-started)/duration,0,1);
+    public void Reset(){away=assembling=false;from=target=0;duration=0;}
+    public PresenceMix Update(bool active,double now,ObsOptions options){
         if(active!=away){
-            away=active;string id=active?options.AwayEffect:options.ReturnEffect;
-            effect=EffectCatalog.IsSupported(id)?(effects??[]).FirstOrDefault(e=>e.Id==id)??EffectOptions.Create(id):null;
-            from=previous;started=capturedMs;duration=options.TransitionDuration;
+            from=Amount(now);target=active?1:0;started=now;duration=active?options.AwayDuration:options.ReturnDuration;away=active;
+            assembling=!active&&options.ReturnAssembly?.Enabled==true;assemblyStarted=now;
         }
-        if(from==null||effect==null)return null;
-        float progress=(float)Math.Clamp((capturedMs-started)/duration,0,1);
-        if(progress>=1){from=null;effect=null;return null;}
-        return new(from,effect,progress);
+        float progress=assembling&&options.ReturnAssembly?.Enabled==true?(float)Math.Clamp((now-assemblyStarted)/options.ReturnAssembly.Duration,0,1):1;
+        if(progress>=1)assembling=false;
+        return new(Amount(now),progress);
     }
 }

@@ -6,6 +6,7 @@ namespace ApexCamera;
 public sealed partial class VideoPipeline : IAsyncDisposable
 {
     readonly LatestChannel<RawFrame> frames=new();readonly CancellationTokenSource stop=new();readonly Task worker;readonly object settingsLock=new();
+    readonly bool softwareRenderer;GpuRenderer? awayRenderer;
     readonly SemaphoreSlim cameraLock=new(1);readonly GpuRenderer renderer; readonly CameraCapture camera;readonly CaptureRetryPolicy retry;int failureCleanup;
     Settings settings;int generation;double captureStarted;readonly FrameCadence renderCadence=new(),pngCadence=new();long received,rendered;string? mediaPath;readonly LatestChannel<(OutputFrame Frame,int Generation)> output=new();readonly Task encoder;
     public TrackingEngine Tracking {get;}
@@ -28,26 +29,24 @@ public sealed partial class VideoPipeline : IAsyncDisposable
     public event Action<string>? MediaRequested;
     volatile RawFrame? mediaVideoFrame;
     readonly System.Diagnostics.Stopwatch rateClock=System.Diagnostics.Stopwatch.StartNew();long rateReceived,rateRendered;double captureFps,outputFps;
-    public VideoPipeline(Settings settings,bool softwareRenderer=false,CameraCapture? cameraCapture=null,CaptureRetryPolicy? retryPolicy=null){retry=retryPolicy??new();camera=cameraCapture??new();this.settings=settings.Normalize();renderer=new(softwareRenderer);Tracking=new(()=>EffectiveSettings);camera.Frame+=f=>{if(!Wanted||CameraState is not("running" or "starting"))return;retry.Reset();LastCapturedMs=f.CapturedMs;Interlocked.Increment(ref received);frames.Put(f);Tracking.Submit(f);};camera.Failed+=CaptureFailed;worker=Task.Run(Render);encoder=Task.Run(Encode);lastDemand=Clock.Ms;demandWorker=Task.Run(DemandLoop);}
-    public void Update(Settings next){bool changedMedia,resetAbsence;ObsOptions previousPresence;MediaAttachment[] previousAttachments;lock(settingsLock){var value=next.Normalize();previousPresence=settings.Obs;previousAttachments=settings.Attachments;resetAbsence=value.Obs.AwayEnabled!=settings.Obs.AwayEnabled;changedMedia=value.Background.Media!=settings.Background.Media||value.Background.Mode!=settings.Background.Mode;settings=value;}AttachmentMedia.SettingsChanged(previousAttachments,Settings.Attachments);PresenceMedia.SettingsChanged([new(){Id=PresenceMediaId,Media=previousPresence.Media}],[new(){Id=PresenceMediaId,Media=Settings.Obs.Media,Enabled=Settings.Obs.AwayEnabled}]);if(resetAbsence){absence.Reset();Interlocked.Exchange(ref presenceReset,1);PersonPresent=null;}if(changedMedia){mediaVideoFrame=null;if(CameraState!="error")Error=null;MediaRequested?.Invoke("");}Tracking.Refresh();Changed?.Invoke();}
+    public VideoPipeline(Settings settings,bool softwareRenderer=false,CameraCapture? cameraCapture=null,CaptureRetryPolicy? retryPolicy=null){this.softwareRenderer=softwareRenderer;retry=retryPolicy??new();camera=cameraCapture??new();this.settings=settings.Normalize();renderer=new(softwareRenderer);Tracking=new(()=>EffectiveSettings);camera.Frame+=f=>{if(!Wanted||CameraState is not("running" or "starting"))return;retry.Reset();LastCapturedMs=f.CapturedMs;Interlocked.Increment(ref received);var cropped=Settings.SourceCrop.Apply(f);if(cropped.SourceCrop!=Settings.SourceCrop)return;frames.Put(cropped);Tracking.Submit(cropped);};camera.Failed+=CaptureFailed;worker=Task.Run(Render);encoder=Task.Run(Encode);lastDemand=Clock.Ms;demandWorker=Task.Run(DemandLoop);}
+    public void Update(Settings next){bool changedMedia,resetAbsence,cropChanged;ObsOptions previousPresence;MediaAttachment[] previousAttachments;lock(settingsLock){var value=next.Normalize();var sourceWidth=Actual?.Width??value.Camera.Width;var sourceHeight=Actual?.Height??value.Camera.Height;cropChanged=value.SourceCrop.Resolve(sourceWidth,sourceHeight)!=settings.SourceCrop.Resolve(sourceWidth,sourceHeight);previousPresence=settings.Obs;previousAttachments=settings.Attachments;resetAbsence=value.Obs.AwayEnabled!=settings.Obs.AwayEnabled;changedMedia=value.Background.Media!=settings.Background.Media||value.Background.Mode!=settings.Background.Mode;settings=value;}AttachmentMedia.SettingsChanged(previousAttachments,Settings.Attachments);PresenceMedia.SettingsChanged([new(){Id=PresenceMediaId,Media=previousPresence.Media}],[new(){Id=PresenceMediaId,Media=Settings.Obs.Media,Enabled=Settings.Obs.AwayEnabled}]);if(cropChanged){Interlocked.Increment(ref generation);captureStarted=Clock.Ms;ClearCaptureOutput();}if(resetAbsence){absence.Reset();Interlocked.Exchange(ref presenceReset,1);PersonPresent=null;}if(changedMedia){mediaVideoFrame=null;if(CameraState!="error")Error=null;MediaRequested?.Invoke("");}Tracking.Refresh();Changed?.Invoke();}
     public async Task<CameraMode[]> Modes(string deviceId){await cameraLock.WaitAsync();try{if(!HasCaptureDemand)return [];if(Wanted)return deviceId==camera.DeviceId?camera.AvailableModes:[];CameraState="configuring";Error=null;var modes=await camera.Open(deviceId);CameraState="stopped";return modes;}catch(Exception e){Error=e.Message;CameraState="error";return [];}finally{if(!Wanted)await camera.Stop();cameraLock.Release();Changed?.Invoke();}}
-    void ClearCaptureOutput(){absence.Reset();Interlocked.Exchange(ref presenceReset,1);PersonPresent=null;Tracking.Clear();LatestFrame=null;LatestPng=null;Png?.Invoke(TransparentPng());}
+    void ClearCaptureOutput(){Volatile.Write(ref awayMediaNeeded,0);absence.Reset();Interlocked.Exchange(ref presenceReset,1);PersonPresent=null;Tracking.Clear();LatestFrame=null;LatestPng=null;Png?.Invoke(TransparentPng());}
     void CaptureFailed(string error){if(!Wanted)return;if(Interlocked.Exchange(ref failureCleanup,1)!=0)return;retry.Failed(Clock.Ms);Interlocked.Increment(ref generation);Error=CameraConflict.Message(error,Settings.Ui.Language=="en");CameraState="error";ClearCaptureOutput();Changed?.Invoke();_ = CleanupFailure();async Task CleanupFailure(){await cameraLock.WaitAsync();try{await camera.Stop();}catch(Exception e){Error+="\n"+e.Message;}finally{cameraLock.Release();Volatile.Write(ref failureCleanup,0);Changed?.Invoke();}}}
     public void CheckCaptureHealth(){if(Wanted&&CameraState=="running"&&Clock.Ms-LastCapturedMs>5000)CaptureFailed("camera_stalled");}
     public async Task Start(bool automatic=false){await cameraLock.WaitAsync();try{if(automatic&&(!Wanted||CameraState is not("standby" or "error")))return;if(!automatic)retry.Reset();Wanted=true;Interlocked.Increment(ref generation);CameraState="starting";Error=null;ClearCaptureOutput();if(!HasCaptureDemand){CameraState="standby";return;}await camera.Stop();LastCapturedMs=captureStarted=Clock.Ms;await camera.Start(Settings.Camera);if(Wanted&&HasCaptureDemand){lastDemand=Clock.Ms;LastCapturedMs=Clock.Ms;CameraState="running";}else{await camera.Stop();CameraState=Wanted?"standby":"stopped";}}catch(Exception e){retry.Failed(Clock.Ms);Error=e is TimeoutException?(Settings.Ui.Language=="en"?"The camera driver did not respond. Close other camera applications and try again.":"Драйвер камеры не ответил. Закройте другие приложения, использующие камеру, и попробуйте снова."):CameraConflict.Message(e.Message,Settings.Ui.Language=="en");CameraState="error";ClearCaptureOutput();await camera.Stop();}finally{cameraLock.Release();Changed?.Invoke();}}
     public async Task Stop(bool preserveWanted=false){await cameraLock.WaitAsync();try{if(!preserveWanted){Wanted=false;retry.Reset();}Interlocked.Increment(ref generation);CameraState="stopping";ClearCaptureOutput();Changed?.Invoke();await camera.Stop();CameraState=camera.LastStopForced?"error":"stopped";if(camera.LastStopForced)Error=Settings.Ui.Language=="en"?"Windows did not stop the camera in time. Its capture process was terminated; you can start again.":"Windows не завершила остановку камеры вовремя. Процесс захвата завершён; можно запустить камеру снова.";}finally{cameraLock.Release();Changed?.Invoke();}}
     public void SetVideoBackground(RawFrame? frame)=>mediaVideoFrame=frame;
     public void Trigger()=>renderer.Trigger();
-    public void TriggerParticle(string id)=>renderer.TriggerParticle(id);
+    int pendingAwayGlitch;public void TriggerAwayGlitch()=>Interlocked.Exchange(ref pendingAwayGlitch,1);
     async Task Render(){try{await foreach(var f in frames.Read(stop.Token)){
-        if(CameraState!="running"||f.CapturedMs<captureStarted)continue;var version=Volatile.Read(ref generation);var config=EffectiveSettings;
+        if(CameraState!="running"||f.CapturedMs<captureStarted)continue;var version=Volatile.Read(ref generation);var config=EffectiveSettings;if(f.SourceCrop!=config.SourceCrop)continue;
         // Both gates follow capture time: variable render cost must not change browser cadence.
         int rate=RequiredRenderRate(NeedsPreview?.Invoke()!=false,NeedsPng?.Invoke()==true,config.OutputFps,NativeOutputRate?.Invoke()??0);if(!renderCadence.Take(f.CapturedMs,rate))continue;
         try{
-            if(Interlocked.Exchange(ref presenceReset,0)!=0){presenceTransition.Reset();previousOutput=null;}
-            UpdatePresence(f,config);var transition=presenceTransition.Update(AwayActive,f.CapturedMs,config.Obs,previousOutput,config.Effects);
-            var renderConfig=PresenceSettings(config);var renderMask=AwayActive?new MaskFrame(f.Number,f.CapturedMs,1,1,[0]):Tracking.Mask;
-            config=renderConfig;
+            if(Interlocked.Exchange(ref presenceReset,0)!=0){presenceTransition.Reset();awayCleanPlate=null;}
+            var captureMask=Tracking.Mask;UpdatePresence(f,config,captureMask);var mix=presenceTransition.Update(AwayActive,f.CapturedMs,config.Obs);
             if(mediaPath!=config.Background.Media+"|"+config.Background.Mode){mediaPath=config.Background.Media+"|"+config.Background.Mode;mediaVideoFrame=null;renderer.SetBackground(1,1,[0,0,0,0]);
                 if(config.Background.Mode=="image"&&config.Background.Media!=""){
                     try{
@@ -56,16 +55,16 @@ public sealed partial class VideoPipeline : IAsyncDisposable
                     var converted=new FormatConvertedBitmap(bitmap,PixelFormats.Bgra32,null,0);converted.Freeze();var bytes=new byte[converted.PixelWidth*converted.PixelHeight*4];converted.CopyPixels(bytes,converted.PixelWidth*4,0);renderer.SetBackground(converted.PixelWidth,converted.PixelHeight,bytes);PresenceMedia.Errors.TryRemove(PresenceMediaId,out _);
                     }catch(Exception e)when(AwayActive){PresenceMedia.Errors[PresenceMediaId]=e.Message;}
                 }
-                MediaRequested?.Invoke(!AwayActive&&config.Background.Mode=="video"?config.Background.Media:"");
+                MediaRequested?.Invoke(config.Background.Mode=="video"?config.Background.Media:"");
             }
             if(config.Background.Mode=="video"){
-                var video=AwayActive?PresenceVideo(config):mediaVideoFrame;
-                if(video!=null)renderer.SetBackground(video.Width,video.Height,video.Bgra);else if(AwayActive)renderer.SetBackground(1,1,[0,0,0,0]);
+                var video=mediaVideoFrame;
+                if(video!=null)renderer.SetBackground(video.Width,video.Height,video.Bgra);
             }
-            var result=renderer.Render(f,renderMask,config,AwayActive?null:AttachmentLayers(f,config),transition);
-            if(transition!=null&&transition.Effect.Id is not("disintegrate" or "reintegrate"))result=renderer.RenderTriggered(result,transition.Effect,renderMask);
+            var result=renderer.Render(f,captureMask,config,AttachmentLayers(f,config));
+            result=ApplyPresence(result,f,config,mix,captureMask);
             if(version!=Volatile.Read(ref generation)||CameraState!="running")continue;
-            previousOutput=LatestFrame=result;Interlocked.Increment(ref rendered);RenderState="ready";Preview?.Invoke(result);if(NeedsPng?.Invoke()==true&&pngCadence.Take(f.CapturedMs,config.OutputFps)){output.Put((result,version));}
+            LatestFrame=result;Interlocked.Increment(ref rendered);RenderState="ready";Preview?.Invoke(result);if(NeedsPng?.Invoke()==true&&pngCadence.Take(f.CapturedMs,config.OutputFps)){output.Put((result,version));}
         }catch(Exception e){Error=e.Message;RenderState="error";LatestFrame=null;LatestPng=null;Png?.Invoke(TransparentPng());Changed?.Invoke();}
     }}catch(OperationCanceledException){} }
     async Task Encode(){using var codec=new StreamingPngEncoder();try{await foreach(var item in output.Read(stop.Token)){
@@ -79,5 +78,5 @@ public sealed partial class VideoPipeline : IAsyncDisposable
     public object LatestFaceTracking()=>new {schemaVersion=1,data=Tracking.LatestFace,ageMs=Tracking.LatestFace is {} t?Clock.Ms-t.CapturedMs:(double?)null,state=Tracking.LatestFace==null?"unavailable":Clock.Ms-Tracking.LatestFace.CapturedMs>500?"stale":Tracking.LatestFace.State};
     public object LatestHandTracking()=>new {schemaVersion=1,data=Tracking.LatestHands,ageMs=Tracking.LatestHands is {} t?Clock.Ms-t.CapturedMs:(double?)null,state=Tracking.LatestHands==null?"unavailable":Clock.Ms-Tracking.LatestHands.CapturedMs>500?"stale":Tracking.LatestHands.State};
     public static byte[] TransparentPng()=>Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==");
-    public async ValueTask DisposeAsync(){Wanted=false;stop.Cancel();await demandWorker;try{await demandOperation;}catch{}await Stop();frames.Complete();output.Complete();await Task.WhenAll(worker,encoder);Tracking.Dispose();renderer.Dispose();await camera.DisposeAsync();stop.Dispose();cameraLock.Dispose();}
+    public async ValueTask DisposeAsync(){Wanted=false;stop.Cancel();await demandWorker;try{await demandOperation;}catch{}await Stop();frames.Complete();output.Complete();await Task.WhenAll(worker,encoder);Tracking.Dispose();renderer.Dispose();awayRenderer?.Dispose();await camera.DisposeAsync();stop.Dispose();cameraLock.Dispose();}
 }

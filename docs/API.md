@@ -108,7 +108,7 @@ All read grants can read recognition rules and events, including ownership label
 - `PATCH /api/v1/effects/{id}`: update supported fields of an existing effect, without changing its ID.
 - `POST /api/v1/presets/{id}/activate`: activate a saved preset; the previous active preset is saved first, the selected ID is persisted, and UI preferences are retained. Camera parameters changing during capture trigger stop/change/start. A busy reconfiguration can return 409.
 
-Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`, `aura`, `vhs`, `mask`, `disintegrate`, `reintegrate`, `crop`, `transform`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
+Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`, `aura`, `vhs`, `mask`, `disintegrate`, `crop`, `transform`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
 
 | Effect | Fields |
 | --- | --- |
@@ -130,12 +130,24 @@ Cartoon fill and outlines run as separate native GPU passes after primary color 
 
 Additional effect fields: auraColor #RRGGBB, auraRadius 1–160 px, auraPulseSpeed 0–4 Hz, auraPulseAmount 0–100; vhsShift 0–80 px, vhsBandHeight 1–40 px, vhsSpeed 0–5; maskShape circle/square/rounded/star/image, maskImage local path, maskChannel auto/alpha/brightness, maskScale 0.05–2, maskX/maskY -1–1, maskRotation -180–180°, maskFeather 0–40 px, maskInvert boolean.
 
-Presence replacement is shared by preview, OBS and virtual output. For compatibility, it remains under `obs`: `awayEnabled`, `absenceDelay` (0�60000 ms), `awayMode`, `color`, `media`, plus `awayEffect` / `returnEffect` (effect ID or empty string) and `transitionDuration` (200�10000 ms). Each edge fires once and uses the corresponding effect card parameters, including when that card is disabled; absent cards use defaults. Ordinary triggered effects apply to the composited output; aura still requires a person mask. Particle transitions use the full output and preserve alpha. `/obs/state` returns `composited: true`; consumers should display the PNG output rather than replacing it independently.
+Leaving/returning settings are shared by preview, OBS and virtual output. They retain the serialized `obs` location:
+- `awayEnabled`, `absenceDelay` (0–60000 ms), `awayMode` (`camera`, `transparent`, `color`, `image`, `video`), `color`, `media`.
+- `awayEffects`: independent array of ordinary effect options, unique IDs per group, independent parameters/enabled states/target scopes.
+- `awayDuration`, `returnDuration` (0–10000 ms): fade the group in/out; zero switches immediately. The group remains active throughout absence. `camera` overlays it on the ordinary processed live stream.
+- `returnAssembly`: `enabled` (default false), `duration` (200–10000 ms), `particleSize` (2–32 px), `particleTravel` (20–600 px). Only the returning person is assembled; background stays visible. Independent of group removal and ordinary effects.
 
-`virtualOutput` contains `chromaKeyEnabled` (default false) and `chromaKeyColor` (#RRGGBB, default #00FF00). This affects only native virtual-camera publication and its output preview. `disintegrate` / `reintegrate` add `particleDuration` (200�10000 ms), `particleSize` (2�32 px), `particleTravel` (20�600 px). Standalone animations start when enabled; disintegration holds transparency until disabled or replayed, while reintegration finishes on the live image.
+Legacy `awayEffect` selections are snapshotted once into `awayEffects`, including former ordinary-card parameters, and enabled. `returnEffect: reintegrate` migrates to the separate checkbox. The old selectors are then cleared; other return selections are superseded by group removal. `transitionDuration` supplies initial migrated durations.
+
+`disintegrate` uses `particleAmount` (0–100 percent), a static stage with no clock/replay. `particleSize` and `particleTravel` remain supported; legacy `particleDuration` is ignored. `reintegrate` is removed from the general catalog.
+
+`image.enabled` and `sourceCrop.enabled` independently bypass source framing/crop while retaining their stored parameters (default true for compatibility). Expanding or collapsing camera controls does not affect either flag.
+
+`sourceCrop` contains integer `left`, `top`, `right`, `bottom` pixel margins in the unmirrored image (0–3838), bounded to actual dimensions with a minimum 2x2 cropped rectangle. Cropped sizes are rounded down to even values for NV12. Preprocessing precedes recognition and rendering; the driver mode stays unchanged. PNG/native output follows crop and subsequent rotation. Updates invalidate old tracking/output generations. Virtual format changes are debounced before device restart.
+
+`virtualOutput`: `chromaKeyEnabled` (default false), `chromaKeyColor` (#RRGGBB, default #00FF00). Affects native publication and its preview. `/obs/state` retains `composited: true` so consumers display the shared PNG stream.
 
 Whole-frame geometry effects:
-- `crop`: `cropLeft`, `cropRight`, `cropTop`, `cropBottom` (0�99 percent); opposing margins are proportionally constrained to a combined 99 percent. `cropResize` (default false) stretches the retained rectangle to the fixed output canvas; otherwise cropped pixels become transparent.
-- `transform`: `transformScaleX`, `transformScaleY` (10�400 percent, defaults 100); `transformX`, `transformY` (-100�100 percent of output width/height); `transformRotation` (-180�180 degrees, clockwise); `transformFlipX`, `transformFlipY` (boolean).
+- `crop`: `cropLeft`, `cropRight`, `cropTop`, `cropBottom` (0–99 percent); opposing margins are proportionally constrained to a combined 99 percent. `cropResize` (default false) stretches the retained rectangle to the fixed output canvas; otherwise cropped pixels become transparent.
+- `transform`: `transformScaleX`, `transformScaleY` (10–400 percent, defaults 100); `transformX`, `transformY` (-100–100 percent of output width/height); `transformRotation` (-180–180 degrees, clockwise); `transformFlipX`, `transformFlipY` (boolean).
 
-Both force `target: frame`, support `enabled` and `intensity`, and do not request segmentation. Intensity interpolates crop margins and transform scale/position/angle from neutral; flip toggles apply when intensity is nonzero. They run after attachments, output masks and standalone particles, in crop-then-transform order, before presence transition compositing. Output dimensions stay fixed. Resampling uses premultiplied linear RGBA and transparent borders. Both can also be selected as presence event effects.
+Both force `target: frame`, support `enabled` and `intensity`, and do not request segmentation. Intensity interpolates crop margins and transform scale/position/angle from neutral; flip toggles apply when intensity is nonzero. They run after attachments, output masks and standalone particles, in crop-then-transform order, before presence transition compositing. Output dimensions stay fixed. Resampling uses premultiplied linear RGBA and transparent borders. These controls also appear in the independent away group.

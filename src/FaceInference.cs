@@ -38,7 +38,7 @@ public sealed class FaceInference : IDisposable
         return new(Average(d=>d.Center),Average(d=>d.Size),Average(d=>d.EyeA),Average(d=>d.EyeB),best.Score);
     }
     public FaceTrackingResult Process(RawFrame frame,string session,Settings settings){
-        FaceTrackingResult Lost(){previous=null;return new(1,session,frame.Number,frame.CapturedMs,frame.CapturedUtc,Clock.Ms,"lost","face",0,null,[],[],null,settings.Image);}
+        FaceTrackingResult Lost(){previous=null;return new(1,session,frame.Number,frame.CapturedMs,frame.CapturedUtc,Clock.Ms,"lost","face",0,null,[],[],null,settings.ActiveImage);}
         var detection=Detect(frame,settings.Models.Processing("face").Confidence);if(detection==null)return Lost();var eyes=detection.EyeB-detection.EyeA;if(eyes.X<0)eyes=-eyes;
         float angle=MathF.Atan2(eyes.Y,eyes.X),cos=MathF.Cos(angle),sin=MathF.Sin(angle),side=Math.Max(detection.Size.X,detection.Size.Y)*1.5f;
         Vector2 ToSource(float x,float y){var p=new Vector2(x-.5f,y-.5f)*side;return detection.Center+new Vector2(cos*p.X-sin*p.Y,sin*p.X+cos*p.Y);}
@@ -55,7 +55,7 @@ public sealed class FaceInference : IDisposable
         float Smile(){var left=(Pixels(362)+Pixels(263))/2;var right=(Pixels(33)+Pixels(133))/2;var axis=left-right;if(axis.Length()<1)return 0;var down=new Vector2(-axis.Y,axis.X)/axis.Length();float mouthWidth=Vector2.Distance(Pixels(61),Pixels(291));float lift=Vector2.Dot((Pixels(13)+Pixels(14)-Pixels(61)-Pixels(291))/2,down)/Math.Max(1,mouthWidth);return Math.Clamp((mouthWidth/axis.Length()-.55f)*1.4f+lift*2,0,1);}
         var eyeLine=(Pixels(362)+Pixels(263)-Pixels(33)-Pixels(133))/2;var measurements=new FaceMeasurements(MathF.Atan2(eyeLine.Y,eyeLine.X)*180/MathF.PI,Ratio(386,374,362,263),Ratio(159,145,33,133),Ratio(13,14,61,291),Smile());
         var bounds=new FaceBounds((detection.Center.X-detection.Size.X/2)/frame.Width,(detection.Center.Y-detection.Size.Y/2)/frame.Height,detection.Size.X/frame.Width,detection.Size.Y/frame.Height);
-        return previous=new(1,session,frame.Number,frame.CapturedMs,frame.CapturedUtc,Clock.Ms,"present","face",Math.Min(detection.Score,presence),bounds,points,features.ToArray(),measurements,settings.Image);
+        return previous=new(1,session,frame.Number,frame.CapturedMs,frame.CapturedUtc,Clock.Ms,"present","face",Math.Min(detection.Score,presence),bounds,points,features.ToArray(),measurements,settings.ActiveImage);
     }
     public void Reset()=>previous=null;
     public void Dispose(){detector.Dispose();mesh.Dispose();}

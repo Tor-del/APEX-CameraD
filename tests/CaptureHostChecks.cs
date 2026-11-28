@@ -8,7 +8,7 @@ sealed class SyntheticCaptureBackend(string mode) : ICameraBackend
     CancellationTokenSource stopping=new();Task? delivery;
     static Task Never()=>new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously).Task;
     public async Task<CameraMode[]> Open(string device){if(Thread.CurrentThread.GetApartmentState()!=ApartmentState.STA)throw new Exception("Capture initialization must run on STA");if(mode=="hang-open")await Never();return [Actual!];}
-    public async Task Start(CameraOptions options){if(mode=="hang-start")await Never();var token=stopping.Token;delivery=Task.Run(async()=>{try{await Task.Delay(50,token);Frame?.Invoke(new(1,Clock.Ms,DateTimeOffset.UtcNow,16,16,Enumerable.Range(0,256).SelectMany(_=>new byte[]{20,40,60,255}).ToArray()));if(mode=="lost"){await Task.Delay(100,token);Failed?.Invoke("camera_conflict");}}catch(OperationCanceledException){}});}
+    public async Task Start(CameraOptions options){if(mode=="hang-start")await Never();var token=stopping.Token;delivery=Task.Run(async()=>{try{await Task.Delay(50,token);long number=0;do{Frame?.Invoke(new(++number,Clock.Ms,DateTimeOffset.UtcNow,16,16,Enumerable.Range(0,256).SelectMany(_=>new byte[]{20,40,60,255}).ToArray()));if(mode=="continuous")await Task.Delay(50,token);}while(mode=="continuous");if(mode=="lost"){await Task.Delay(100,token);Failed?.Invoke("camera_conflict");}}catch(OperationCanceledException){}});}
     public async Task Stop(){if(mode=="hang-stop")await Never();stopping.Cancel();if(delivery!=null)await delivery;}
     public async ValueTask DisposeAsync(){await Stop();stopping.Dispose();}
 }

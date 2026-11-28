@@ -5,7 +5,7 @@ Texture2D Segmentation : register(t2);
 SamplerState LinearClamp : register(s0);
 cbuffer Settings : register(b0){
     float4 size; // width, height, particle size, travel in pixels
-    float4 options; // progress, mode (single / out / in / fade), intensity, scope
+    float4 options; // progress, mode (static particles / crossfade), intensity, scope
     float4 transform;
     float4 maskOptions;
 };
@@ -57,9 +57,8 @@ float4 particles(float2 uv,float p,bool previous){
 float4 PS(VSOut input):SV_TARGET{
     float2 uv=input.uv;float p=saturate(options.x);float4 current=premul(Current.SampleLevel(LinearClamp,uv,0));
     float4 old=premul(Previous.SampleLevel(LinearClamp,uv,0));float4 result;
-    if(options.y==3)result=lerp(old,current,p);
-    else if(options.y==1){float4 dust=particles(uv,p,true);result=dust+current*(1-dust.a);if(p<=0)result=old;}
-    else if(options.y==2){float4 dust=particles(uv,1-p,false);result=dust+old*(1-dust.a)*(1-p);if(p<=0)result=old;}
+    if(options.y==4)result=current+old*(1-current.a);
+    else if(options.y==3)result=lerp(old,current,p);
     else {result=current*(1-region(uv))+particles(uv,p,false);return straight(lerp(current,result,options.z));}
     return straight(lerp(lerp(old,current,p),result,options.z));
 }

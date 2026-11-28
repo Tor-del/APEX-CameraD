@@ -47,7 +47,7 @@ public sealed class TrackingEngine : IDisposable
         else if(pose==null&&Pose.State!="error"){Pose=new("loading",device);try{pose=new(provider=>new PoseInference(id=>Load(id,provider)),poseBackend);Pose=pose.Status;}catch(Exception e){Pose=new("error",poseBackend=="GPU"?"DirectML":poseBackend,e.Message);}}
     }
     async Task Work(){try{await foreach(var item in input.Read(stop.Token)){
-        var s=settings();Configure(s);var frame=item.Frame;if(frame==null||item.Epoch!=Volatile.Read(ref epoch))continue;
+        var s=settings();Configure(s);var frame=item.Frame;if(frame==null||item.Epoch!=Volatile.Read(ref epoch)||frame.SourceCrop!=null&&frame.SourceCrop!=s.SourceCrop)continue;
         if(workerEpoch!=item.Epoch){face?.Value.Reset();recognition.Reset();lastRuns.Clear();workerEpoch=item.Epoch;}
         bool Due(string module,int hz){if(lastRuns.TryGetValue(module,out var last)&&frame.CapturedMs-last<1000d/hz)return false;lastRuns[module]=frame.CapturedMs;return true;}
         if(face!=null&&Due("face",s.Models.Processing("face").Hz))try{var begin=Clock.Ms;face.Run(model=>{var result=model.Process(frame,SessionId,s);if(item.Epoch==Volatile.Read(ref epoch)&&settings().Models.Face){LatestFace=result;Message?.Invoke(new{type="face",data=result});EmitRules("face",s,frame,r=>RecognitionEvents.Face(r,result));}});FaceMs=Clock.Ms-begin;Face=face.Status;}catch(Exception e){face.Dispose();face=null;LatestFace=null;Face=new("error",Face.Device,e.Message);}
@@ -84,7 +84,7 @@ public sealed class TrackingEngine : IDisposable
         var points=pose!.Value.Process(f);
         if(processingEpoch!=Volatile.Read(ref epoch)||!settings().Models.Pose)return;
         var threshold=s.Models.Processing("pose").Confidence;bool detected=points.Take(11).Count(p=>p.Confidence>=threshold)>=3&&points.Any(p=>p.Name.EndsWith("_shoulder")&&p.Confidence>=threshold);
-        Latest=new(1,SessionId,f.Number,f.CapturedMs,f.CapturedUtc,Clock.Ms,detected?"present":"lost","pose",points,s.Image);Message?.Invoke(new {type="tracking",data=Latest});EmitRules("pose",s,f,r=>RecognitionEvents.Pose(r,Latest));
+        Latest=new(1,SessionId,f.Number,f.CapturedMs,f.CapturedUtc,Clock.Ms,detected?"present":"lost","pose",points,s.ActiveImage);Message?.Invoke(new {type="tracking",data=Latest});EmitRules("pose",s,f,r=>RecognitionEvents.Pose(r,Latest));
         if(detected!=present){present=detected;Message?.Invoke(new {type="presence",sessionId=SessionId,frameNumber=f.Number,capturedMs=f.CapturedMs,present});}
     }
     void EmitRules(string module,Settings s,RawFrame frame,Func<RecognitionRule,RecognitionMatch> match){foreach(var value in recognition.Evaluate(module,s.RecognitionRules,frame,SessionId,match,Math.Max(500,2000d/s.Models.Processing(module).Hz)))Message?.Invoke(value);}

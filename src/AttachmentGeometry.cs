@@ -33,6 +33,7 @@ public static class AttachmentGeometry
         }return [];
     }
     public static OverlayLayer Place(MediaAttachment attachment,AnchorPose anchor,RawFrame media,RawFrame frame,ImageOptions image){
+        if(!image.Enabled)image=new();
         float angle=(attachment.FollowRotation?anchor.Angle:0)+attachment.Rotation*MathF.PI/180;var right=new Vector2(MathF.Cos(angle),MathF.Sin(angle));var down=new Vector2(-right.Y,right.X);float w=anchor.Size*attachment.Scale,h=w*media.Height/media.Width;
         var offsetRight=new Vector2(MathF.Cos(anchor.Angle),MathF.Sin(anchor.Angle));var offsetDown=new Vector2(-offsetRight.Y,offsetRight.X);var center=anchor.Center+(offsetRight*attachment.OffsetX+offsetDown*attachment.OffsetY)*anchor.Size;
         var size=image.Rotation is 90 or 270?new Vector2(frame.Height,frame.Width):new Vector2(frame.Width,frame.Height);

@@ -5,14 +5,10 @@ namespace ApexCamera;
 public sealed partial class VideoPipeline
 {
     public const string PresenceMediaId="@presence";
-    readonly AbsenceGate absence=new();readonly PresenceTransition presenceTransition=new();int presenceReset;
-    OutputFrame? previousOutput;
+    readonly AbsenceGate absence=new();readonly PresenceTransition presenceTransition=new();int presenceReset;int awayMediaNeeded;
+    public bool AwayOutputNeeded=>AwayActive||Volatile.Read(ref awayMediaNeeded)!=0;
     public AttachmentMedia PresenceMedia {get;}=new();
-    RawFrame? PresenceVideo(Settings config){try{return config.Background.Media==""?null:PresenceMedia.Get(new(){Id=PresenceMediaId,Media=config.Background.Media});}catch(Exception e){PresenceMedia.Errors[PresenceMediaId]=e.Message;return null;}}
-    Settings PresenceSettings(Settings config){
-        if(AwayActive)config=config with{Background=config.Background with{Mode=config.Obs.AwayMode,Color=config.Obs.Color,Media=config.Obs.Media},Effects=[],Attachments=[]};
-        return config;
-    }
+    RawFrame? PresenceVideo(Settings config){try{return config.Obs.Media==""?null:PresenceMedia.Get(new(){Id=PresenceMediaId,Media=config.Obs.Media});}catch(Exception e){PresenceMedia.Errors[PresenceMediaId]=e.Message;return null;}}
     public AttachmentMedia AttachmentMedia {get;}=new();
     public bool? PersonPresent {get;private set;}
     public bool AwayActive=>absence.Active;
@@ -24,7 +20,7 @@ public sealed partial class VideoPipeline
         if(mask==null||mask.Values.Length==0||!Fresh(mask.CapturedMs,15))return null;
         return mask.Values.Count(v=>float.IsFinite(v)&&v>=.6f)>=Math.Max(1,mask.Values.Length*.02f);
     }
-    void UpdatePresence(RawFrame frame,Settings config){PersonPresent=config.Obs.AwayEnabled?DetectPresence(frame,config,Tracking.Mask,Tracking.LatestFace,Tracking.LatestHands,Tracking.Latest):null;absence.Update(PersonPresent,frame.CapturedMs,config.Obs.AwayEnabled,config.Obs.AbsenceDelay);}
+    void UpdatePresence(RawFrame frame,Settings config,MaskFrame? mask){PersonPresent=config.Obs.AwayEnabled?DetectPresence(frame,config,mask,Tracking.LatestFace,Tracking.LatestHands,Tracking.Latest):null;absence.Update(PersonPresent,frame.CapturedMs,config.Obs.AwayEnabled,config.Obs.AbsenceDelay);}
     List<OverlayLayer> AttachmentLayers(RawFrame frame,Settings config){
         AttachmentMedia.Prune(config.Attachments);var layers=new List<OverlayLayer>();var face=Tracking.LatestFace;var hands=Tracking.LatestHands;var pose=Tracking.Latest;
         foreach(var attachment in config.Attachments.Where(a=>a.Enabled&&a.Media!=""))try{var anchors=AttachmentGeometry.Resolve(attachment,frame,config,face,hands,pose);if(anchors.Length==0)continue;var media=AttachmentMedia.Get(attachment);if(media==null)continue;foreach(var anchor in anchors)layers.Add(AttachmentGeometry.Place(attachment,anchor,media,frame,config.Image));}catch(Exception e){AttachmentMedia.Errors[attachment.Id]=e.Message;}

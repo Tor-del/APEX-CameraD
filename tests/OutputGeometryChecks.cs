@@ -16,6 +16,7 @@ static class OutputGeometryChecks
         var baseline=gpu.Render(raw,null,new());
         OutputFrame Render(EffectOptions effect)=>gpu.Render(raw,null,new(){Effects=[effect]});
         Check(Render(EffectOptions.Create("crop")).Bgra.SequenceEqual(baseline.Bgra)&&Render(EffectOptions.Create("transform")).Bgra.SequenceEqual(baseline.Bgra),"neutral crop and transform preserve exact output pixels");
+        Check(gpu.Render(raw,null,new(){Image=new(Mirror:true,Rotation:90,Zoom:2,Enabled:false)}).Bgra.SequenceEqual(baseline.Bgra),"framing checkbox bypasses saved source mirror, rotation and zoom");
         var cut=Render(EffectOptions.Create("crop") with{CropLeft=25,CropRight=25,CropTop=25,CropBottom=25});
         Check(cut.Width==w&&cut.Height==h&&Enumerable.Range(0,w*h).All(i=>cut.Bgra[i*4+3]==(i%w>=2&&i%w<6&&i/w>=1&&i/w<3?255:0))&&cut.Bgra[At(3,1)]==raw.Bgra[At(3,1)],"four crop margins create transparency while preserving canvas size and retained pixels");
         var stretched=Render(EffectOptions.Create("crop") with{CropLeft=50,CropResize=true});

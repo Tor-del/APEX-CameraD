@@ -6,6 +6,7 @@ namespace ApexCamera;
 public static class PoseGeometry
 {
     public static Vector2 ToOutput(float x,float y,ImageOptions image){
+        if(!image.Enabled)image=new();
         var p=new Vector2(x-.5f-image.CropX*(.5f-.5f/image.Zoom),y-.5f-image.CropY*(.5f-.5f/image.Zoom));
         if(image.Mirror)p.X=-p.X;
         p=image.Rotation switch{90=>new(-p.Y,p.X),180=>-p,270=>new(p.Y,-p.X),_=>p};return p*image.Zoom+new Vector2(.5f);

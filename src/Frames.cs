@@ -3,7 +3,7 @@ using System.Threading.Channels;
 
 namespace ApexCamera;
 // Immutable arrays are owned by the frame. Consumers may retain it; no pooled buffer is reused.
-public sealed record RawFrame(long Number,double CapturedMs,DateTimeOffset CapturedUtc,int Width,int Height,byte[] Bgra);
+public sealed record RawFrame(long Number,double CapturedMs,DateTimeOffset CapturedUtc,int Width,int Height,byte[] Bgra){public SourceCropOptions? SourceCrop {get;init;}}
 public sealed record OutputFrame(long Number,double CapturedMs,int Width,int Height,byte[] Bgra);
 public sealed record MaskFrame(long Number,double CapturedMs,int Width,int Height,float[] Values);
 public interface IVideoOutput { void Publish(OutputFrame frame); }
