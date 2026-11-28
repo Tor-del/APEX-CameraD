@@ -40,7 +40,8 @@ public sealed partial class VideoPipeline : IAsyncDisposable
     public void Trigger()=>renderer.Trigger();
     async Task Render(){try{await foreach(var f in frames.Read(stop.Token)){
         if(CameraState!="running"||f.CapturedMs<captureStarted)continue;var version=Volatile.Read(ref generation);var config=EffectiveSettings;
-        int rate=RequiredRenderRate(NeedsPreview?.Invoke()!=false,NeedsPng?.Invoke()==true,config.OutputFps,NativeOutputRate?.Invoke()??0);if(!renderCadence.Take(Clock.Ms,rate))continue;
+        // Both gates follow capture time: variable render cost must not change browser cadence.
+        int rate=RequiredRenderRate(NeedsPreview?.Invoke()!=false,NeedsPng?.Invoke()==true,config.OutputFps,NativeOutputRate?.Invoke()??0);if(!renderCadence.Take(f.CapturedMs,rate))continue;
         try{
             if(mediaPath!=config.Background.Media+"|"+config.Background.Mode){mediaPath=config.Background.Media+"|"+config.Background.Mode;mediaVideoFrame=null;renderer.SetBackground(1,1,[0,0,0,0]);
                 if(config.Background.Mode=="image"&&config.Background.Media!=""){
@@ -52,7 +53,7 @@ public sealed partial class VideoPipeline : IAsyncDisposable
             }
             if(config.Background.Mode=="video"&&mediaVideoFrame is {} video)renderer.SetBackground(video.Width,video.Height,video.Bgra);
             UpdatePresence(f,config);var result=renderer.Render(f,Tracking.Mask,config,AttachmentLayers(f,config));if(version!=Volatile.Read(ref generation)||CameraState!="running")continue;
-            LatestFrame=result;Interlocked.Increment(ref rendered);RenderState="ready";Preview?.Invoke(result);if(NeedsPng?.Invoke()==true&&pngCadence.Take(Clock.Ms,config.OutputFps)){output.Put((result,version));}
+            LatestFrame=result;Interlocked.Increment(ref rendered);RenderState="ready";Preview?.Invoke(result);if(NeedsPng?.Invoke()==true&&pngCadence.Take(f.CapturedMs,config.OutputFps)){output.Put((result,version));}
         }catch(Exception e){Error=e.Message;RenderState="error";LatestFrame=null;LatestPng=null;Png?.Invoke(TransparentPng());Changed?.Invoke();}
     }}catch(OperationCanceledException){} }
     async Task Encode(){try{await foreach(var item in output.Read(stop.Token)){

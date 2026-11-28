@@ -4,17 +4,23 @@ const assert = require('assert/strict');
 const html = fs.readFileSync(require('path').join(__dirname, '../Web/obs.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const elements = {};
-let draws = 0, authorized = true;
+let draws = 0, authorized = true, resizes = 0, closedBitmaps = 0;
+let bitmapWidth = 2, bitmapHeight = 2, finishDecode;
 let state = { enabled: true, running: true, opacity: 1, away: false, mode: 'transparent', hasMedia: false, mediaKey: 'a' };
 for (const name of ['canvas', '#output', '#away', 'img', 'video']) elements[name] = { style: {}, removeAttribute(name) { delete this[name]; } };
 elements.canvas.getContext = () => ({ clearRect() {}, drawImage() { draws++; } });
+for (const dimension of ['width', 'height']) {
+  let value = 0;
+  Object.defineProperty(elements.canvas, dimension, { get: () => value, set: next => { value = next; resizes++; } });
+}
 const video = elements.video;
 video.paused = true;
 video.pause = () => { video.paused = true; };
 video.play = () => { video.paused = false; return Promise.resolve(); };
 video.load = () => {};
 class Socket { static OPEN = 1; constructor() { this.readyState = 1; } close() { this.readyState = 3; } }
-const context = vm.createContext({ document: { querySelector: name => elements[name] }, location: { host: '127.0.0.1:17381', hash: '#obs-secret' }, WebSocket: Socket, performance: { now: () => 1000 }, createImageBitmap: async () => ({ width: 2, height: 2, close() {} }), setInterval() {}, setTimeout() {}, fetch: async (url, options) => { assert.equal(url, '/obs/state'); assert.equal(options.headers.Authorization, 'Bearer obs-secret'); return { ok: authorized, json: async () => state }; } });
+const decoded = [];
+const context = vm.createContext({ document: { querySelector: name => elements[name] }, location: { host: '127.0.0.1:17381', hash: '#obs-secret' }, WebSocket: Socket, performance: { now: () => 1000 }, createImageBitmap: async blob => { decoded.push(blob); if (blob === 'slow') await new Promise(resolve => { finishDecode = resolve; }); return { width: bitmapWidth, height: bitmapHeight, close() { closedBitmaps++; } }; }, setInterval() {}, setTimeout() {}, fetch: async (url, options) => { assert.equal(url, '/obs/state'); assert.equal(options.headers.Authorization, 'Bearer obs-secret'); return { ok: authorized, json: async () => state }; } });
 (async () => {
   vm.runInContext(script, context);
   await new Promise(setImmediate);
@@ -51,5 +57,23 @@ const context = vm.createContext({ document: { querySelector: name => elements[n
   await context.poll();
   assert.equal(elements.canvas.style.display, 'none');
   assert.equal(elements['#away'].style.display, 'none');
-  console.log('PASS OBS page: CSS-only opacity, color/image/video placeholder, return, stop, and credential failure');
+  const send = data => vm.runInContext(`socket.onmessage({data:${JSON.stringify(data)}})`, context);
+  send('first');
+  await new Promise(setImmediate);
+  assert.equal(resizes, 2, 'first frame allocates the canvas at the source resolution');
+  for (let i = 0; i < 60; i++) { send('frame-' + i); await new Promise(setImmediate); }
+  assert.equal(resizes, 2, 'steady video never resets the canvas backing buffer');
+  bitmapWidth = 4; bitmapHeight = 3;
+  send('new-resolution');
+  await new Promise(setImmediate);
+  assert.equal(resizes, 4, 'resolution change resizes the backing buffer once');
+  assert.equal(elements.canvas.width, 4);
+  assert.equal(elements.canvas.height, 3);
+  send('slow'); send('superseded'); send('latest');
+  finishDecode();
+  await new Promise(setImmediate);
+  assert.deepEqual(decoded.slice(-2), ['slow', 'latest'], 'slow decoding keeps only the latest pending frame');
+  assert.equal(draws, 64);
+  assert.equal(closedBitmaps, draws, 'every decoded bitmap releases its resources');
+  console.log('PASS OBS page: opacity, placeholders, stop, credentials, stable canvas size, resolution changes, and latest-frame decoding');
 })().catch(error => { console.error(error); process.exitCode = 1; });

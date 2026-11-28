@@ -1,6 +1,16 @@
-# APEX CameraD 1.3.8
+# APEX CameraD 1.3.9
 
 Native Windows camera effects, local recognition and streaming output, built with C# / WPF and Direct3D 11. No embedded WebView2.
+
+## Browser output fixes
+
+- Keep the canvas backing buffer between video frames; resize it only when the source resolution changes.
+- Schedule rendering and browser output from capture timestamps so varying render times do not cause extra frame drops.
+- Add regression checks for canvas reuse, resolution changes, latest-frame decoding and browser frame cadence.
+
+Automated checks pass; the FPS improvement has not been measured with a physical camera in OBS.
+
+## Features
 
 - Process camera video with 17 effects, background removal/replacement, output masks and landmark-attached images or videos.
 - Send processed video to an OBS Browser Source with transparency, or use the optional Windows 11 virtual camera.
