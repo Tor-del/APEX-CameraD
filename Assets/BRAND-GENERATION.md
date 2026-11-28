@@ -1,4 +1,10 @@
-# APEX CameraD splash artwork
+# APEX CameraD splash artwork (1.3.10)
+
+The startup splash and guide welcome screen are now composed by `SourceSlate.Brand()` from the exact current `Assets/app-icon.png`, with a dark background, soft blue glow and native Segoe UI product title. This keeps the Liquid Glass icon identical across the application and splash instead of using a separately redrawn camera. The rounded window and runtime version remain in `StartupBrand.Show()`.
+
+The previous separately generated `Assets/brand-splash.png` has been removed. Historical generation notes follow for provenance only.
+
+## Previous splash
 
 Generated with the built-in image_gen tool. Reference: `Assets/app-icon.png`.
 Project asset: `Assets/brand-splash.png`. Used by the desktop splash and the guide welcome page. Streamed standby frames use the separate text-free app icon.

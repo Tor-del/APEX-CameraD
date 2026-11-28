@@ -17,7 +17,8 @@ CloseApplications=yes
 RestartApplications=no
 WizardStyle=modern
 SetupIconFile=..\Assets\app-icon.ico
-UninstallDisplayIcon={app}\APEX CameraD.exe
+UninstallDisplayIcon={app}\Assets\app-icon-{#ReleaseVersion}.ico
+ChangesAssociations=yes
 OutputDir=..\artifacts
 OutputBaseFilename=APEX-CameraD-Setup-{#ReleaseVersion}-x64
 Compression=lzma2/fast
@@ -29,11 +30,13 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; A new icon path per release avoids Explorer reusing the previous cached icon.
+Source: "{#Payload}\Assets\app-icon.ico"; DestDir: "{app}\Assets"; DestName: "app-icon-{#ReleaseVersion}.ico"; Flags: ignoreversion
 Source: "language-en.txt"; DestDir: "{app}"; DestName: "install-language.txt"; Languages: en; Flags: ignoreversion
 Source: "language-ru.txt"; DestDir: "{app}"; DestName: "install-language.txt"; Languages: ru; Flags: ignoreversion
 [Icons]
-Name: "{group}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"
-Name: "{autodesktop}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"; Tasks: desktopicon
+Name: "{group}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Assets\app-icon-{#ReleaseVersion}.ico"
+Name: "{autodesktop}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Assets\app-icon-{#ReleaseVersion}.ico"; Check: ShouldCreateDesktopShortcut
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "APEX CameraD"; Flags: uninsdeletevalue dontcreatekey
 [Run]
@@ -45,6 +48,13 @@ ru.ComponentCleanupFailed=Не удалось удалить компонент 
 
 [Code]
 var ComponentRestartRequired: Boolean;
+
+function ShouldCreateDesktopShortcut: Boolean;
+begin
+  { Refresh an existing desktop shortcut even if its optional task is unchecked. }
+  Result := WizardIsTaskSelected('desktopicon') or
+    FileExists(ExpandConstant('{autodesktop}\APEX CameraD.lnk'));
+end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var ExitCode: Integer;

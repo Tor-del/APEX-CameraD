@@ -56,11 +56,10 @@ public sealed partial class VideoPipeline : IAsyncDisposable
             LatestFrame=result;Interlocked.Increment(ref rendered);RenderState="ready";Preview?.Invoke(result);if(NeedsPng?.Invoke()==true&&pngCadence.Take(f.CapturedMs,config.OutputFps)){output.Put((result,version));}
         }catch(Exception e){Error=e.Message;RenderState="error";LatestFrame=null;LatestPng=null;Png?.Invoke(TransparentPng());Changed?.Invoke();}
     }}catch(OperationCanceledException){} }
-    async Task Encode(){try{await foreach(var item in output.Read(stop.Token)){
+    async Task Encode(){using var codec=new StreamingPngEncoder();try{await foreach(var item in output.Read(stop.Token)){
         var frame=item.Frame;if(NeedsPng?.Invoke()!=true||CameraState!="running"||LatestFrame==null||item.Generation!=Volatile.Read(ref generation))continue;
-        var bitmap=BitmapSource.Create(frame.Width,frame.Height,96,96,PixelFormats.Bgra32,null,frame.Bgra,frame.Width*4);bitmap.Freeze();
-        var codec=new PngBitmapEncoder();codec.Frames.Add(BitmapFrame.Create(bitmap));using var stream=new MemoryStream();codec.Save(stream);
-        if(CameraState!="running"||LatestFrame==null||item.Generation!=Volatile.Read(ref generation))continue;var data=stream.ToArray();LatestPng=data;Png?.Invoke(data);
+        var data=codec.Encode(frame.Width,frame.Height,frame.Bgra);
+        if(CameraState!="running"||LatestFrame==null||item.Generation!=Volatile.Read(ref generation))continue;LatestPng=data;Png?.Invoke(data);
     }}catch(OperationCanceledException){} }
     public (double Capture,double Output) FrameRates {get{lock(rateClock){var elapsed=rateClock.Elapsed.TotalSeconds;if(elapsed>=1){captureFps=(received-rateReceived)/elapsed;outputFps=(rendered-rateRendered)/elapsed;rateReceived=received;rateRendered=rendered;rateClock.Restart();}return(captureFps,outputFps);}}}
     public object Status(){var rates=FrameRates;return new {schemaVersion=1,sessionId=Tracking.SessionId,camera=new{state=CameraState,requested=Settings.Camera,actual=Actual,error=Error},renderer=new{state=RenderState,backend="Direct3D11",gpu=Gpu,framesReceived=Interlocked.Read(ref received),framesRendered=Interlocked.Read(ref rendered),framesSkipped=Math.Max(0,received-rendered),captureFps=rates.Capture,outputFps=rates.Output},modules=new{segmentation=Tracking.Segmentation,pose=Tracking.Pose,hands=Tracking.Hands,face=Tracking.Face},maskAgeMs=Tracking.Mask is {} m?Clock.Ms-m.CapturedMs:(double?)null,diagnostics=new{segmentationMs=Tracking.SegmentationMs,poseMs=Tracking.PoseMs,faceMs=Tracking.FaceMs,handsMs=Tracking.HandsMs,workingSetBytes=Environment.WorkingSet,gpuMemoryBytes=(long?)null},output=new{state=LatestFrame==null?"idle":"ready",transport="png-websocket",fpsLimit=Settings.OutputFps}};}

@@ -1,14 +1,16 @@
-# APEX CameraD 1.3.9
+# APEX CameraD 1.3.10
 
 Native Windows camera effects, local recognition and streaming output, built with C# / WPF and Direct3D 11. No embedded WebView2.
 
-## Browser output fixes
+## Faster browser output and refreshed icon
 
-- Keep the canvas backing buffer between video frames; resize it only when the source resolution changes.
-- Schedule rendering and browser output from capture timestamps so varying render times do not cause extra frame drops.
-- Add regression checks for canvas reuse, resolution changes, latest-frame decoding and browser frame cadence.
+- Replace the WPF live-output PNG encoder with a reusable streaming encoder that favors low latency while preserving exact colors and transparency. The existing browser URL and PNG transport stay compatible.
+- A local synthetic benchmark measured approximately four times faster encoding: 94.90 to 24.27 ms at 720p and 208.36 to 51.99 ms at 1080p. PNG messages were about 1.6 times larger. These figures measure encoding only, not end-to-end OBS FPS.
+- Add exact-pixel, transparency, chunk-integrity and buffer-reuse checks, plus an opt-in encoder benchmark.
+- Refresh the existing blue camera icon with translucent layered glass, polished edges and Liquid Glass inspired highlights. Include all nine Windows icon sizes.
+- Render the startup splash and guide welcome screen from the same icon asset. The installer refreshes Start menu and existing desktop shortcuts using a versioned icon path and asks Explorer to refresh its cached information.
 
-Automated checks pass; the FPS improvement has not been measured with a physical camera in OBS.
+The FPS improvement has not been measured with a physical camera in OBS.
 
 ## Features
 
