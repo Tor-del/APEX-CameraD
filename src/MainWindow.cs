@@ -23,7 +23,7 @@ public sealed partial class MainWindow : Window
     string T(string ru,string en)=>pipeline.Settings.Ui.Language=="en"?en:ru;
     readonly bool smokeMode;
     public MainWindow(SettingsStore? settingsStore=null,int port=17381,bool uiSmoke=false,CameraCapture? cameraCapture=null){
-        Title="APEX CameraD";Width=1120;Height=960;MinWidth=820;MinHeight=650;FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");FontSize=14;
+        Title="APEX CameraD";Width=1120;Height=1020;MinWidth=820;MinHeight=650;FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");FontSize=14;
         AppIcon.Apply(this);IsVisibleChanged+=(_,_)=>UpdatePreviewDemand();StateChanged+=(_,_)=>UpdatePreviewDemand();
         smokeMode=uiSmoke;store=settingsStore??new();var initial=uiSmoke?new Settings{Camera=new("demo",1920,1080,30,"NV12"),Effects=[EffectOptions.Create("chromatic"),EffectOptions.Create("glitch"),EffectOptions.Create("scanlines")]}:store.Load();store.EnsureActivePreset(initial);pipeline=new(initial,cameraCapture:cameraCapture);if(!uiSmoke&&initial.Ui.StartMinimized){WindowState=WindowState.Minimized;previewNeeded=false;}server=new(pipeline,store,port);
         pipeline.NeedsPreview=()=>previewNeeded;pipeline.NativeOutputRate=()=>!virtualBusy&&virtualCamera.ConsumersActive?virtualCamera.Format.Fps:0;pipeline.Preview+=frame=>{if(!virtualBusy&&virtualCamera.ConsumersActive&&frame.Width==virtualCamera.Format.Width&&frame.Height==virtualCamera.Format.Height)virtualCamera.Publish(pipeline.Settings.VirtualOutput.Composite(frame));};pipeline.Tracking.Message+=OnRecognitionActivity;pipeline.Preview+=OnPreview;pipeline.MediaRequested+=path=>Dispatcher.BeginInvoke(()=>LoadVideo(path));
