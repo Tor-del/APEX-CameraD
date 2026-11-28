@@ -5,6 +5,7 @@ internal static class Program
 {
     [STAThread] public static void Main(string[] args){
         if(args.Length==2&&args[0] is "--install-vcam" or "--remove-vcam"){try{VirtualCameraDevice.SetupComponent(args[1],args[0]=="--remove-vcam");}catch(Exception e){System.Windows.MessageBox.Show(e.Message,"APEX CameraD");Environment.ExitCode=1;}return;}
+        if(args.Length==2&&args[0]=="--vcam-host"&&int.TryParse(args[1],out var parent)){Environment.ExitCode=Task.Run(()=>VirtualCameraHost.RunNative(parent)).GetAwaiter().GetResult();return;}
         args=AppRestart.WaitForPreviousInstance(args);
         bool smoke=args.Length is 2 or 3&&args[0]=="--ui-smoke";
         using var mutex=new Mutex(true,smoke?@"Local\APEXCameraD.UiSmoke":@"Local\APEXCameraD.Desktop",out var first);if(!first)return;

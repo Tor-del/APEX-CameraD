@@ -10,6 +10,7 @@ using System.Net.Http.Json;
 using System.Numerics;
 
 static void Check(bool ok,string message){if(!ok)throw new Exception(message);Console.WriteLine("PASS "+message);}
+if(args.Length==3&&args[0]=="--test-vcam-host"){Environment.ExitCode=VirtualCameraHost.Run(int.Parse(args[1]),(file,mutex)=>{if(args[2]=="hang-start")Thread.Sleep(Timeout.Infinite);if(args[2]=="fail")throw new IOException("Synthetic startup failure");},()=>{if(args[2]=="hang-stop")Thread.Sleep(Timeout.Infinite);});return;}
 var root=Path.Combine(Path.GetTempPath(),"APEX-CameraD-tests-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
 try{
     var absence=new AbsenceGate();Check(!absence.Update(false,1000,true,2000)&&!absence.Update(false,2500,true,2000)&&absence.Update(false,3000,true,2000),"OBS placeholder waits for continuous absence");Check(!absence.Update(true,3100,true,2000),"person return immediately clears placeholder");absence.Update(false,3200,true,2000);absence.Update(null,4000,true,2000);Check(!absence.Update(false,5000,true,2000),"unknown inference does not count toward absence delay");Check(!absence.Update(false,8000,true,2000),"capture gaps reset the absence countdown");absence.Update(false,8200,true,0);Check(absence.Update(null,8300,true,3000),"unknown inference retains an already active placeholder");Check(!absence.Update(false,8400,false,0)&&!absence.Active,"OBS absence mode is disabled by default and can be reset");
@@ -190,7 +191,7 @@ try{
         first.Abort();second.Abort();video.Abort();
         Check(!JsonData.Serialize(store.ReadPreset("test")).Contains(controlToken),"presets contain no credentials");
     }
-    await VirtualCameraChecks.Run(root,args.Contains("--ci"));
+    await VirtualCameraChecks.Run(root,args.Contains("--ci"));await VirtualCameraHostChecks.Run();
     await PresetChecks.Run(root);
     await ReleaseChecks.Run(root,args.Contains("--ci"));
     Console.WriteLine("All functional checks passed. No camera or performance benchmark was run.");
