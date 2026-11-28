@@ -12,7 +12,9 @@ Camera → post-effects → transparent background → OBS Browser Source. Click
 
 [![Watch the full walkthrough](docs/media/overview-en.png)](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-en.mp4)
 
-[English video](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-en.mp4) · [Русское видео](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/media/overview-ru.mp4)
+https://github.com/user-attachments/assets/6af234f5-1a65-4267-ae43-e9dd5f800f8a
+
+
 
 ## Install and connect OBS
 
