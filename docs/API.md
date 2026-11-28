@@ -1,0 +1,125 @@
+# Local API
+
+Base URL: `http://127.0.0.1:17381`. All endpoints are loopback-only. Non-local Host and foreign browser Origin headers are rejected. Start pairing from the integration's explicit Connect action. The name is self-reported; users should compare the displayed code before approving.
+
+## Pairing and proposed gestures
+
+The two pairing endpoints below are public **on this computer**, not on the Internet. All other `/api` endpoints require an individually approved token. HTTP requests use `Authorization: Bearer <token>`; WebSocket connections use the `token` query parameter.
+
+```http
+POST /api/v1/access/requests
+Content-Type: application/json
+
+{
+  "appName": "My streaming app",
+  "scope": "read",
+  "gestures": [
+    {
+      "key": "myapp.like",
+      "name": "Like for my streaming app",
+      "module": "hands",
+      "gesture": "thumbs_up",
+      "side": "right",
+      "threshold": 0.8,
+      "minDuration": 300,
+      "cooldown": 1500
+    }
+  ]
+}
+```
+
+`scope` is `read` or `control`. The optional `gestures` array contains at most 16 rules. These are named rules for built-in recognizers, not uploaded models, scripts or learned gestures. Names accept up to 80 characters without control characters. `key` starts with a Latin letter and accepts letters, digits, `_ . : -`, up to 64 characters; it must be unique within the request. Side is `any`, `left` or `right` where applicable. Threshold: 0.1–0.95, hold: 0–5000 ms, cooldown: 100–30000 ms. There are at most 256 configured rules in total.
+
+A `202` response contains `requestId`, `requestSecret`, `userCode`, `expiresIn` (120 seconds) and polling `interval` (1 second). Do not log secrets. The consent dialog lists requested permissions and every proposed gesture. Until approved, no rule is installed. Approval never starts the camera or enables recognition.
+
+```http
+POST /api/v1/access/token
+Content-Type: application/json
+
+{"requestId":"...","requestSecret":"..."}
+```
+
+Poll no faster than the stated interval. `202` means pending; `429` means slow down, `403` declined, `410` expired, `404` unknown/consumed request. Successful `200` returns the token **once**:
+
+```json
+{
+  "state": "approved",
+  "accessToken": "...",
+  "scope": "read",
+  "clientId": "...",
+  "gestures": [{"key":"myapp.like","ruleId":"...","name":"Like for my streaming app"}]
+}
+```
+
+Keep the token in secure application storage. Only hashes are stored by APEX Camera. Read scope can subscribe to tracking and events; control additionally permits the effect and preset operations below. Rule registration is available to both scopes, but only as part of the consent request. There is no silent gesture-creation endpoint.
+
+Each rule has a generated `id` and `ownerAppId`; its human name and event key may be edited by the user. Use returned **rule IDs** for reliable subscriptions: different integrations may use the same names. An integration cannot replace another application's rules or recreate a deleted rule without a new consent request. Revoking an application's access disconnects its WebSockets and removes its owned rules. Local user rules remain. Pairing is limited to 6 requests/minute, 3 pending requests and 64 approved applications.
+
+## Recognizers
+
+| Module | Gesture IDs |
+| --- | --- |
+| `face` | `smile`, `mouth_open`, `blink`, `wink` |
+| `hands` | `thumbs_up`, `open_palm`, `fist`, `victory` |
+| `pose` | `arm_raised` |
+
+Hands, raised arms and winks support side selection. Smile is an experimental geometric score. Rules apply a confidence threshold, minimum hold duration and cooldown; holding a gesture produces one event until released. A long tracking gap resets the hold. Deleting a rule persists across restarts.
+
+## Read endpoints
+
+- `GET /api/v1/status`: capture, processing, module and connection status.
+- `GET /api/v1/capabilities`: effects, recognizers, supported transport and presets.
+- `GET /api/v1/tracking/latest`: 17 body points with confidence and timestamps.
+- `GET /api/v1/tracking/face/latest`: 478 face landmarks, contour indices, measurements and head orientation.
+- `GET /api/v1/tracking/hands/latest`: up to two hands, side, 21 landmarks, confidence and recognized gesture.
+- `GET /api/v1/recognition/rules`: configured rules, names and ownership.
+
+## Events
+
+```text
+ws://127.0.0.1:17381/api/v1/events?token=...&types=recognition&ruleIds=RULE_ID
+```
+
+`types`: comma-separated `tracking,face,hands,presence,recognition,status`. `hz` limits continuous messages (1–30, default 15); trigger events are queued independently. Optional `names` filters event keys, `ruleIds` filters exact rule IDs, and `side=left|right|any` filters recognized sides. Multiple filters are combined. Omitting filters subscribes to all authorized data.
+
+```json
+{
+  "type": "recognition",
+  "name": "myapp.like",
+  "displayName": "Like for my streaming app",
+  "ruleId": "...",
+  "ownerAppId": "...",
+  "module": "hands",
+  "gesture": "thumbs_up",
+  "side": "right",
+  "matchedSides": ["right"],
+  "score": 0.93,
+  "sessionId": "...",
+  "frameNumber": 123,
+  "capturedMs": 4567
+}
+```
+
+All read grants can read recognition rules and events, including ownership labels; this is not an isolation boundary between approved readers. Owner metadata prevents naming ambiguity and controls lifecycle. Points refer to original unmirrored input coordinates; `outputTransform` describes the configured display transform. Stopped/disabled modules clear results instead of retaining stale coordinates.
+
+## Control endpoints
+
+- `POST /api/v1/effects/glitch/trigger`: trigger a configured glitch.
+- `PATCH /api/v1/effects/{id}`: update supported fields of an existing effect, without changing its ID.
+- `POST /api/v1/presets/{id}/activate`: activate a saved preset; UI preferences are retained.
+
+Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
+
+| Effect | Fields |
+| --- | --- |
+| color_adjust | gamma 0.1–3, contrast / brightness -100–100 |
+| vignette | vignetteRadius 0–1.4, vignetteSoftness 0.01–1.4 |
+| letterbox | barHeight 0–45, percentage of each bar |
+| selective_color | keyColor #RRGGBB, colorTolerance 0–180°, colorSoftness 0.1–90°, minSaturation 0–100 |
+| film_grain | grainSize 1–8 pixels |
+| posterize | colorLevels 2–32 per channel |
+| pixelate | pixelSize 2–100 pixels |
+
+## OBS
+
+`/obs#OUTPUT_KEY` is the Browser Source page; it uses `/video` (PNG WebSocket), `/obs/state` and `/obs/media`. Its output key is separate from integration tokens and does not grant API access. Opacity is applied by page CSS. The absence placeholder is delayed, and errors do not reveal a stale source frame. Output supports up to 8 video and 16 API WebSocket clients.

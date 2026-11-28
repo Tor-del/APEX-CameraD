@@ -1,0 +1,65 @@
+name: Build Windows release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate release version
+        run: |
+          [xml]$project = Get-Content APEX.Camera.csproj
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag does not match project version' }
+      - name: Download and verify pinned models
+        run: ./scripts/Install-Models.ps1
+      - name: Functional checks (Direct3D WARP, no camera)
+        run: |
+          dotnet run --project tests/APEX.Camera.Tests.csproj -c Release -- --ci
+          if ($LASTEXITCODE -ne 0) { throw 'Functional checks failed' }
+      - name: OBS page logic
+        run: |
+          node tests/obs-page.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'OBS page checks failed' }
+      - name: Install Inno Setup if needed
+        run: |
+          if (-not (Test-Path -LiteralPath "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+      - name: Build installer and portable archive
+        run: ./installer/build.ps1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: APEX-Camera-Windows-x64
+          path: |
+            artifacts/APEX-Camera-Setup-*-x64.exe
+            artifacts/APEX-Camera-Portable-*-x64.zip
+            artifacts/APEX-Camera-*-SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = @(Get-ChildItem artifacts -File | Where-Object { $_.Name -match '^APEX-Camera-(Setup-.+-x64\.exe|Portable-.+-x64\.zip|.+-SHA256SUMS\.txt)$' } | ForEach-Object FullName)
+          gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --verify-tag --title "APEX Camera $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file .github/RELEASE.md
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

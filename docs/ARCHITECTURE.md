@@ -1,0 +1,17 @@
+# Architecture
+
+APEX Camera is a Windows x64 .NET 10 WPF desktop application. CameraCapture uses Windows MediaCapture / MediaFrameReader and exposes supported raw/native camera profiles before capture starts. VideoPipeline owns the capture lifecycle, latest-frame render worker and PNG encoder. Dropped stale frames are never queued indefinitely.
+
+GpuRenderer compiles native HLSL for Direct3D 11. Source and output textures use sRGB views; compositing uses premultiplied linear RGB internally and returns straight alpha to WPF / PNG. Processing order is fixed: pixel sampling / glitch / chromatic aberration / scanlines, color adjustments, monochrome, sepia, selective color, posterization, grain, vignette; person and background scopes precede whole-frame effects. Media attachments render afterwards in ping-pong targets; letterbox bars also cover attachments. WARP is an explicit test-only constructor option; desktop rendering uses hardware.
+
+TrackingEngine consumes original unstyled input on one latest-frame worker. Face, hands and RTMPose upper-body recognition have independent backend, rate and confidence options. Auto tries DirectML and falls back to CPU on loading or execution failure; explicit GPU reports failure rather than silently changing providers. Segmentation is derived from dependencies and runs at 15 Hz. Models are local ONNX files verified against pinned SHA-256 hashes.
+
+RecognitionEvents evaluates named rules for built-in gesture scores. Each rule has a stable ID, display name, event key, optional integration owner and independent debounce/cooldown. Deletions persist. Rule IDs identify subscriptions; event keys can be shared by distinct owners. Per-rule UI activity expires by a DispatcherTimer, independently of composition animations.
+
+ApiAccess handles bounded loopback pairing, serialized consent prompts and expiring, one-time token delivery. Requested rules are validated before consent, installed only after approval and rolled back if registration or grant persistence fails. Integration tokens are hashed; output credentials are stored separately. All real UI settings mutations run on the WPF dispatcher. Revoke disconnects sessions and removes owned rules. Origin/Host checks, request limits and resource caps apply before data is served.
+
+Native WPF and floating preview share output frames. Diagnostic landmark lines are preview-only. Attached media is composited into the video sent to OBS. Windows MediaPlayer decodes muted looping videos. OBS's own Browser Source applies output opacity and absence replacement; the desktop app contains no embedded web runtime.
+
+SettingsStore writes a temporary JSON file, flushes and atomically replaces the previous file. Presets exclude UI startup preferences and credentials. Reset starts a waiting successor, saves clean defaults, removes Windows startup registration and exits; the successor acquires the single-instance mutex only after the old process exits. Camera is not started automatically.
+
+Startup registration is per-user in HKCU Run. Both startup options are off by default. User-facing close actions use one confirmation dialog; reset and test shutdown use the internal close path. Updates query the public GitHub latest-release endpoint asynchronously, compare stable numeric versions and accept only the expected x64 installer asset from this repository. Manual and automatic checks share one dialog. Network failure at startup is silent; manual checks report errors. No installer is executed automatically.

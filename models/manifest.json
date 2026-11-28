@@ -1,0 +1,58 @@
+[
+  {
+    "repo": "onnx-community/mediapipe_selfie_segmentation",
+    "id": "segmentation",
+    "sha256": "3241ac4ad8aa35bdaf33946776db29f7c283a413aa0b0dacb9483594b4531aad",
+    "revision": "be49485c8e027524be38591817fc5cd31bd9d00e",
+    "license": "Apache-2.0",
+    "file": "segmentation.onnx"
+  },
+  {
+    "revision": "5c3cc92b90fee044d05504404ed52983b3fd8eab",
+    "repo": "t9749/mediapipe-face-landmarker-onnx",
+    "file": "face_detector.onnx",
+    "sourceFile": "face_detector.onnx",
+    "sha256": "c0a93c2f5bbe0fafeb24c0ae3443f9f941f0e3e9019e0ac69453a2e638cb3242",
+    "id": "face_detector",
+    "license": "Apache-2.0"
+  },
+  {
+    "revision": "5c3cc92b90fee044d05504404ed52983b3fd8eab",
+    "repo": "t9749/mediapipe-face-landmarker-onnx",
+    "file": "face_landmarks_detector.onnx",
+    "sourceFile": "face_landmarks_detector.onnx",
+    "sha256": "3cdfb2d9d9b3cfea1420e399e4a580b020083f91440ca68d3682bd0f2626a2e3",
+    "id": "face_landmarks",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "palm_detector",
+    "file": "palm_detector.onnx",
+    "repo": "opencv/opencv_zoo",
+    "revision": "48b10fa505aeb51fbd127fc60a5c660040e823b7",
+    "sourceFile": "models/palm_detection_mediapipe/palm_detection_mediapipe_2023feb.onnx",
+    "source": "github-media",
+    "sha256": "78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "hand_landmarks",
+    "file": "hand_landmarks.onnx",
+    "repo": "opencv/opencv_zoo",
+    "revision": "48b10fa505aeb51fbd127fc60a5c660040e823b7",
+    "sourceFile": "models/handpose_estimation_mediapipe/handpose_estimation_mediapipe_2023feb.onnx",
+    "source": "github-media",
+    "sha256": "db0898ae717b76b075d9bf563af315b29562e11f8df5027a1ef07b02bef6d81c",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "pose_rtmpose",
+    "file": "pose_rtmpose.onnx",
+    "source": "zip",
+    "url": "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip",
+    "archiveEntry": "20230831/rtmpose_onnx/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504/end2end.onnx",
+    "revision": "e48f03d0_20230504",
+    "license": "Apache-2.0",
+    "sha256": "5c0a4bf67953e6d2ac43ce15e77dc9d5d354ae18430a47d2c5963a7bc5683e3c"
+  }
+]
