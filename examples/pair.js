@@ -5,9 +5,9 @@ async function post(path, body) {
   const value = await response.json().catch(() => ({}));
   return {response, value};
 }
-const {response, value: request} = await post('/api/v1/access/requests', {appName: 'APEX Camera JavaScript example', scope: 'read', gestures: [{key: 'example.like', name: 'Like for my app', module: 'hands', gesture: 'thumbs_up', side: 'right'}]});
+const {response, value: request} = await post('/api/v1/access/requests', {appName: 'APEX CameraD JavaScript example', scope: 'read', gestures: [{key: 'example.like', name: 'Like for my app', module: 'hands', gesture: 'thumbs_up', side: 'right'}]});
 if (response.status !== 202) throw new Error(`Access request failed: HTTP ${response.status}`);
-console.log(`Compare code ${request.userCode} in APEX Camera, then approve or decline.`);
+console.log(`Compare code ${request.userCode} in APEX CameraD, then approve or decline.`);
 const expires = Date.now() + request.expiresIn * 1000;
 let interval = request.interval * 1000;
 while (Date.now() < expires) {

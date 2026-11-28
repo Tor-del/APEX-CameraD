@@ -31,7 +31,7 @@ public sealed partial class GpuRenderer : IDisposable
     ID3D11Texture2D Texture(int w,int h,Format format,BindFlags bind,ResourceUsage usage=ResourceUsage.Default,CpuAccessFlags cpu=CpuAccessFlags.None)=>device.CreateTexture2D(new Texture2DDescription {Width=(uint)w,Height=(uint)h,MipLevels=1,ArraySize=1,Format=format,SampleDescription=new(1,0),Usage=usage,BindFlags=bind,CPUAccessFlags=cpu});
     void Resize(int w,int h){
         if(w==width&&h==height)return;
-        context.ClearState();InvalidateOverlayTargets();sourceView?.Dispose();target?.Dispose();source?.Dispose();output?.Dispose();readback?.Dispose();
+        context.ClearState();InvalidateAuraTargets();InvalidateOverlayTargets();sourceView?.Dispose();target?.Dispose();source?.Dispose();output?.Dispose();readback?.Dispose();
         width=w;height=h;source=Texture(w,h,Format.B8G8R8A8_UNorm_SRgb,BindFlags.ShaderResource);sourceView=device.CreateShaderResourceView(source);
         output=Texture(w,h,Format.B8G8R8A8_UNorm_SRgb,BindFlags.RenderTarget|BindFlags.ShaderResource);target=device.CreateRenderTargetView(output);
         readback=Texture(w,h,Format.B8G8R8A8_UNorm_SRgb,BindFlags.None,ResourceUsage.Staging,CpuAccessFlags.Read);
@@ -71,10 +71,11 @@ public sealed partial class GpuRenderer : IDisposable
         context.PSSetShaderResource(0,sourceView!);context.PSSetShaderResource(1,maskView!);context.PSSetShaderResource(2,backgroundView!);context.PSSetShaderResource(3,noiseView!);
         context.PSSetSampler(0,sampler);context.PSSetSampler(1,wrap);context.OMSetRenderTargets(target!);context.RSSetViewport(0,0,w,h);context.Draw(3,0);
         DrawStylization(settings,maskValid,(matte?.BarHeight??0)/100);
+        DrawAura(settings,maskValid,(matte?.BarHeight??0)/100);
         context.CopyResource(readback!,DrawOverlays(overlays,(matte?.BarHeight??0)/100));var mapped=context.Map(readback!,0,MapMode.Read);
         var result=new byte[w*h*4];try{fixed(byte* dst=result)for(int y=0;y<h;y++)Buffer.MemoryCopy((byte*)mapped.DataPointer+y*mapped.RowPitch,dst+y*w*4,w*4,w*4);}finally{context.Unmap(readback!,0);}
         return new(f.Number,f.CapturedMs,w,h,result);
     }
     static double Between(int a,int b)=>a+Random.Shared.NextDouble()*(b-a);
-    public void Dispose(){context.ClearState();DisposeStylization();DisposeOverlays();sourceView?.Dispose();maskView?.Dispose();noiseView?.Dispose();backgroundView?.Dispose();target?.Dispose();source?.Dispose();output?.Dispose();readback?.Dispose();mask?.Dispose();noise?.Dispose();background?.Dispose();constants.Dispose();sampler.Dispose();wrap.Dispose();vertex.Dispose();pixel.Dispose();context.Dispose();device.Dispose();}
+    public void Dispose(){context.ClearState();DisposeAura();DisposeStylization();DisposeOverlays();sourceView?.Dispose();maskView?.Dispose();noiseView?.Dispose();backgroundView?.Dispose();target?.Dispose();source?.Dispose();output?.Dispose();readback?.Dispose();mask?.Dispose();noise?.Dispose();background?.Dispose();constants.Dispose();sampler.Dispose();wrap.Dispose();vertex.Dispose();pixel.Dispose();context.Dispose();device.Dispose();}
 }

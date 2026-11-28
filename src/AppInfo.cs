@@ -10,5 +10,5 @@ public static class AppInfo
 public static class StartupRegistration
 {
     public static string Command(string executable,string? assembly=null)=>"\""+executable+"\""+(assembly==null?"":" \""+assembly+"\"")+" --startup";
-    public static void Set(bool enabled){using var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");if(enabled){var executable=Environment.ProcessPath??throw new InvalidOperationException("Executable path unavailable");key.SetValue("APEX Camera",Command(executable,System.IO.Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?typeof(AppInfo).Assembly.Location:null),RegistryValueKind.String);}else key.DeleteValue("APEX Camera",false);}
+    public static void Set(bool enabled){using var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");if(enabled){var executable=Environment.ProcessPath??throw new InvalidOperationException("Executable path unavailable");key.SetValue("APEX CameraD",Command(executable,System.IO.Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?typeof(AppInfo).Assembly.Location:null),RegistryValueKind.String);}else key.DeleteValue("APEX CameraD",false);}
 }

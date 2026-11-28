@@ -19,10 +19,10 @@ def post(path, body):
         return error.code, value
 
 def main():
-    status, challenge = post("/api/v1/access/requests", {"appName": "APEX Camera Python example", "scope": "read", "gestures": [{"key": "example.like", "name": "Like for my app", "module": "hands", "gesture": "thumbs_up", "side": "right"}]})
+    status, challenge = post("/api/v1/access/requests", {"appName": "APEX CameraD Python example", "scope": "read", "gestures": [{"key": "example.like", "name": "Like for my app", "module": "hands", "gesture": "thumbs_up", "side": "right"}]})
     if status != 202:
         raise RuntimeError(f"Access request failed: HTTP {status}")
-    print(f"Compare code {challenge['userCode']} in APEX Camera, then approve or decline.")
+    print(f"Compare code {challenge['userCode']} in APEX CameraD, then approve or decline.")
     expires = time.monotonic() + challenge["expiresIn"]
     interval = challenge["interval"]
     while time.monotonic() < expires:

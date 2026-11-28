@@ -26,15 +26,16 @@ public sealed record EffectOptions
     public float VignetteRadius {get;init;}=.5f;public float VignetteSoftness {get;init;}=.8f;
     public float BarHeight {get;init;}=12;
     public float GrainSize {get;init;}=1;public int ColorLevels {get;init;}=6;public int PixelSize {get;init;}=12;
+    public string AuraColor {get;init;}="#66AAFF";public float AuraRadius {get;init;}=35;public float AuraPulseSpeed {get;init;}=1;public float AuraPulseAmount {get;init;}
     public float OutlineWidth {get;init;}=1.5f;public float OutlineSensitivity {get;init;}=60;public float OutlineSoftness {get;init;}=20;public string OutlineColor {get;init;}="#161616";
     public float CartoonRadius {get;init;}=3;public float CartoonSmoothness {get;init;}=65;
     public string KeyColor {get;init;}="#FF0000";public float ColorTolerance {get;init;}=10;public float ColorSoftness {get;init;}=5;public float MinSaturation {get;init;}=25;
-    public static EffectOptions Create(string id) => new() { Id = id, Intensity = id == "scanlines" ? 25 : id=="vignette"?60:id=="film_grain"?15:100 };
+    public static EffectOptions Create(string id) => new() { Id = id, Target=id=="aura"?"person":"frame", Intensity = id == "scanlines" ? 25 : id=="vignette"?60:id=="aura"?70:id=="film_grain"?15:100 };
     public EffectOptions Normalize() => this with {
-        Target = Id!="letterbox"&&Target is "person" or "background" ? Target : "frame",
+        Target = Id=="aura"?"person":Id!="letterbox"&&Target is "person" or "background" ? Target : "frame",
         GrainSize=Clamp(GrainSize,1,8),ColorLevels=Math.Clamp(ColorLevels,2,32),PixelSize=Math.Clamp(PixelSize,2,100),
         Hue=Clamp(Hue,-180,180),
-        OutlineWidth=Clamp(OutlineWidth,.5f,5),OutlineSensitivity=Clamp(OutlineSensitivity,0,100),OutlineSoftness=Clamp(OutlineSoftness,1,100),OutlineColor=System.Text.RegularExpressions.Regex.IsMatch(OutlineColor??"","^#[0-9a-fA-F]{6}$")?OutlineColor!:"#161616",CartoonRadius=Clamp(CartoonRadius,1,8),CartoonSmoothness=Clamp(CartoonSmoothness,0,100),
+        AuraColor=System.Text.RegularExpressions.Regex.IsMatch(AuraColor??"","^#[0-9a-fA-F]{6}$")?AuraColor!:"#66AAFF",AuraRadius=Clamp(AuraRadius,1,160),AuraPulseSpeed=Clamp(AuraPulseSpeed,0,4),AuraPulseAmount=Clamp(AuraPulseAmount,0,100),OutlineWidth=Clamp(OutlineWidth,.5f,32),OutlineSensitivity=Clamp(OutlineSensitivity,0,100),OutlineSoftness=Clamp(OutlineSoftness,1,100),OutlineColor=System.Text.RegularExpressions.Regex.IsMatch(OutlineColor??"","^#[0-9a-fA-F]{6}$")?OutlineColor!:"#161616",CartoonRadius=Clamp(CartoonRadius,1,8),CartoonSmoothness=Clamp(CartoonSmoothness,0,100),
         Gamma=Clamp(Gamma,.1f,3),Contrast=Clamp(Contrast,-100,100),Brightness=Clamp(Brightness,-100,100),VignetteRadius=Clamp(VignetteRadius,0,1.4f),VignetteSoftness=Clamp(VignetteSoftness,.01f,1.4f),BarHeight=Clamp(BarHeight,0,45),KeyColor=System.Text.RegularExpressions.Regex.IsMatch(KeyColor??"","^#[0-9a-fA-F]{6}$")?KeyColor!:"#FF0000",ColorTolerance=Clamp(ColorTolerance,0,180),ColorSoftness=Clamp(ColorSoftness,.1f,90),MinSaturation=Clamp(MinSaturation,0,100),
         OffsetX = Clamp(OffsetX,-80,80), OffsetY = Clamp(OffsetY,-80,80), Modulation=Clamp(Modulation,0,100), Intensity=Clamp(Intensity,0,100),
         Weak=Clamp(Weak,0,100),Strong=Clamp(Strong,0,100),Probability=Clamp(Probability,0,100),Columns=Clamp(Columns,1,100),ColorShift=Clamp(ColorShift,0,50),
@@ -85,14 +86,14 @@ public static class JsonData
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { WriteIndented=true,NumberHandling=JsonNumberHandling.Strict };
     public static string Serialize<T>(T value)=>JsonSerializer.Serialize(value,Options);
 }
-public sealed class SettingsStore
+public sealed partial class SettingsStore
 {
     static readonly object writeLock=new();
     public string DirectoryPath {get;}
-    public SettingsStore(string? directory=null){DirectoryPath=directory??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"APEX Camera");Directory.CreateDirectory(DirectoryPath);if(directory==null){var acl=new DirectorySecurity();acl.SetAccessRuleProtection(true,false);var user=WindowsIdentity.GetCurrent().User!;acl.AddAccessRule(new FileSystemAccessRule(user,FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid,null),FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));new DirectoryInfo(DirectoryPath).SetAccessControl(acl);}}
+    public SettingsStore(string? directory=null){DirectoryPath=directory??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"APEX CameraD");Directory.CreateDirectory(DirectoryPath);if(directory==null){var acl=new DirectorySecurity();acl.SetAccessRuleProtection(true,false);var user=WindowsIdentity.GetCurrent().User!;acl.AddAccessRule(new FileSystemAccessRule(user,FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid,null),FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));new DirectoryInfo(DirectoryPath).SetAccessControl(acl);}}
     public Settings Load(){try{return (JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(DirectoryPath,"settings.json")),JsonData.Options)??new()).Normalize();}catch{return new();}}
-    public Settings ResetCurrent(){var defaults=new Settings().Normalize();Save(defaults);return defaults;}
-    public void Save(Settings settings)=>Write(Path.Combine(DirectoryPath,"settings.json"),settings.Normalize());
+    public Settings ResetCurrent(){var defaults=new Settings().Normalize();if(ActivePresetId!=null){var id=CreatePreset(defaults.Ui.Language=="ru"?"Основной":"Default",defaults);SelectPreset(id);}Save(defaults);return defaults;}
+    public void Save(Settings settings){lock(writeLock){var normalized=settings.Normalize();Write(Path.Combine(DirectoryPath,"settings.json"),normalized);var active=ActivePresetId;if(active!=null)SavePreset(active,normalized);}}
     public static void Write<T>(string path,T value){lock(writeLock){var tmp=path+".tmp";using(var s=new FileStream(tmp,FileMode.Create,FileAccess.Write,FileShare.None)){JsonSerializer.Serialize(s,value,JsonData.Options);s.Flush(true);}File.Move(tmp,path,true);}}
     public string[] Presets()=>System.IO.Directory.GetFiles(DirectoryPath,"preset-*.json").Select(Path.GetFileNameWithoutExtension).Select(x=>x![7..]).ToArray();
     static string SafeId(string id)=>System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-zA-Z0-9_-]{1,64}$")?id:throw new ArgumentException("Invalid preset ID");

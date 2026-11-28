@@ -11,7 +11,7 @@ public sealed class ReleaseUpdates
         if(root.GetProperty("draft").GetBoolean()||root.GetProperty("prerelease").GetBoolean())return null;
         var tag=root.GetProperty("tag_name").GetString()??"";
         if(!Version.TryParse(tag.TrimStart('v','V'),out var version)||!Version.TryParse(current,out var installed)||version<=installed)return null;
-        string expected=$"APEX-Camera-Setup-{version.ToString(3)}-x64.exe";
+        string expected=$"APEX-CameraD-Setup-{version.ToString(3)}-x64.exe";
         foreach(var asset in root.GetProperty("assets").EnumerateArray()){
             if(asset.GetProperty("name").GetString()!=expected)continue;var link=asset.GetProperty("browser_download_url").GetString()??"";
             if(!Uri.TryCreate(link,UriKind.Absolute,out var uri)||uri.Scheme!="https"||uri.Host!="github.com"||uri.AbsolutePath!="/Tor-del/APEX-CameraD/releases/download/"+Uri.EscapeDataString(tag)+"/"+expected)continue;

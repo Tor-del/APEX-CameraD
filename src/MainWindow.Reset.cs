@@ -8,7 +8,7 @@ public sealed partial class MainWindow
     async Task ResetConfiguration(bool restart){
         var previous=pipeline.Settings;saveTimer.Stop();Process? successor=null;
         try{
-            if(restart){var executable=Environment.ProcessPath??Path.Combine(AppContext.BaseDirectory,"APEX Camera.exe");string? assembly=Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?typeof(MainWindow).Assembly.Location:null;successor=Process.Start(AppRestart.StartInfo(executable,Environment.ProcessId,assembly));if(successor==null)throw new IOException("Application restart failed");}
+            if(restart){var executable=Environment.ProcessPath??Path.Combine(AppContext.BaseDirectory,"APEX CameraD.exe");string? assembly=Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?typeof(MainWindow).Assembly.Location:null;successor=Process.Start(AppRestart.StartInfo(executable,Environment.ProcessId,assembly));if(successor==null)throw new IOException("Application restart failed");}
             if(!smokeMode)StartupRegistration.Set(false);var defaults=store.ResetCurrent();pipeline.Update(defaults);
         }catch{if(successor!=null){try{if(!successor.HasExited)successor.Kill();}catch(InvalidOperationException){}finally{successor.Dispose();}}store.Save(previous);pipeline.Update(previous);if(!smokeMode)StartupRegistration.Set(previous.Ui.StartWithWindows);throw;}
         successor?.Dispose();if(restart)await Exit();

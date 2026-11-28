@@ -1,0 +1,15 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+namespace ApexCamera;
+public sealed partial class MainWindow
+{
+    async Task WorkflowSmoke(Func<FrameworkElement,string,Task> capture){
+        IEnumerable<FrameworkElement> Elements(DependencyObject node){if(node is FrameworkElement element)yield return element;for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)foreach(var child in Elements(VisualTreeHelper.GetChild(node,i)))yield return child;}
+        var original=pipeline.Settings;page="vcam";BuildPage();pageScroll!.ScrollToHome();await capture(this,"virtual-camera");if(virtualCamera.Active)throw new InvalidOperationException("Virtual camera was enabled without user action");page="obs";BuildPage();pageScroll!.ScrollToHome();UpdateLayout();var url=(TextBox)Elements(body).Single(e=>e.Name=="ObsUrl");var row=(Grid)Elements(body).Single(e=>e.Name=="ObsLinkRow");if(!url.IsReadOnly||url.Text!=server.ObsUrl||row.Children.OfType<Button>().Count()!=2)throw new InvalidOperationException("OBS URL actions are not beside the read-only input");await capture(this,"obs-url");
+        foreach(var module in new[]{"face","hands","pose"}){page=module;BuildPage();var type=(TextBox)Elements(body).First(e=>e.Name=="RecognitionGestureType");if(!type.IsReadOnly||type.Text=="")throw new InvalidOperationException("Gesture type is not read-only in "+module);}
+        page="camera";BuildPage();await Task.Delay(50);UpdateLayout();var quality=(Grid)Elements(body).Single(e=>e.Name=="CameraQualityRow");var choices=Elements(quality).OfType<ComboBox>().ToArray();if(choices.Length!=3||choices.Select(c=>Math.Round(c.TranslatePoint(new Point(),this).Y)).Distinct().Count()!=1)throw new InvalidOperationException("Camera quality selectors do not share a row");await capture(this,"camera-quality");
+        var active=store.ActivePresetId!;store.Save(original);var id=store.CreatePreset("Эфир — копия",original with{Effects=[EffectOptions.Create("sepia")]});page="presets";BuildPage();UpdateLayout();var activate=(Button)Elements(body).Single(e=>e.Name=="ActivatePreset"&&(string)e.Tag==id);activate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);if(store.ActivePresetId!=id||pipeline.Settings.Effects.Single().Id!="sepia")throw new InvalidOperationException("Preset selection did not activate its configuration");Apply(s=>s with{Effects=[s.Effects[0] with{Intensity=42}]});await Task.Delay(500);if(store.ReadPreset(id).Effects.Single().Intensity!=42)throw new InvalidOperationException("Active preset was not autosaved");pageScroll.ScrollToHome();await capture(this,"presets-active");var more=(Button)Elements(body).First(e=>e.Name=="PresetMore");more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(more.ContextMenu?.Items.Count!=4)throw new InvalidOperationException("Preset menu must have four actions");await capture(this,"preset-menu");more.ContextMenu.IsOpen=false;await ActivatePreset(active);store.DeletePreset(id);pipeline.Update(original);store.Save(original);
+    }
+}

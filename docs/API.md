@@ -51,7 +51,7 @@ Poll no faster than the stated interval. `202` means pending; `429` means slow d
 }
 ```
 
-Keep the token in secure application storage. Only hashes are stored by APEX Camera. Read scope can subscribe to tracking and events; control additionally permits the effect and preset operations below. Rule registration is available to both scopes, but only as part of the consent request. There is no silent gesture-creation endpoint.
+Keep the token in secure application storage. Only hashes are stored by APEX CameraD. Read scope can subscribe to tracking and events; control additionally permits the effect and preset operations below. Rule registration is available to both scopes, but only as part of the consent request. There is no silent gesture-creation endpoint.
 
 Each rule has a generated `id` and `ownerAppId`; its human name and event key may be edited by the user. Use returned **rule IDs** for reliable subscriptions: different integrations may use the same names. An integration cannot replace another application's rules or recreate a deleted rule without a new consent request. Revoking an application's access disconnects its WebSockets and removes its owned rules. Local user rules remain. Pairing is limited to 6 requests/minute, 3 pending requests and 64 approved applications.
 
@@ -68,7 +68,7 @@ Hands, raised arms and winks support side selection. Smile is an experimental ge
 ## Read endpoints
 
 - `GET /api/v1/status`: capture, processing, module and connection status.
-- `GET /api/v1/capabilities`: effects, recognizers, supported transport and presets.
+- `GET /api/v1/capabilities`: effects, recognizers, supported transport and presets. `presetDetails` provides `{id,name}` entries and `activePresetId` identifies the current preset.
 - `GET /api/v1/tracking/latest`: 17 body points with confidence and timestamps.
 - `GET /api/v1/tracking/face/latest`: 478 face landmarks, contour indices, measurements and head orientation.
 - `GET /api/v1/tracking/hands/latest`: up to two hands, side, 21 landmarks, confidence and recognized gesture.
@@ -106,7 +106,7 @@ All read grants can read recognition rules and events, including ownership label
 
 - `POST /api/v1/effects/glitch/trigger`: trigger a configured glitch.
 - `PATCH /api/v1/effects/{id}`: update supported fields of an existing effect, without changing its ID.
-- `POST /api/v1/presets/{id}/activate`: activate a saved preset; UI preferences are retained.
+- `POST /api/v1/presets/{id}/activate`: activate a saved preset; the previous active preset is saved first, the selected ID is persisted, and UI preferences are retained. Camera parameters changing during capture trigger stop/change/start. A busy reconfiguration can return 409.
 
 Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0–100). Letterbox always uses the whole frame. Main extra fields:
 

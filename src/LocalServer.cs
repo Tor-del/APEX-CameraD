@@ -23,6 +23,7 @@ public sealed partial class LocalServer : IAsyncDisposable
     public int ObsClients=>videoClients.Count;public int ApiClients=>eventClients.Count;
     public event Action<Settings>? SettingsChanged;
     public Func<Func<Settings,Settings>,Task>? EditSettings {get;set;}
+    public Func<string,Task>? ActivatePreset {get;set;}
     public LocalServer(VideoPipeline pipeline,SettingsStore store,int port=17381){this.pipeline=pipeline;this.store=store;Port=port;Access=new(store);Access.InstallGestures=InstallIntegrationGestures;Access.RemoveGestures=RemoveIntegrationGestures;Access.Revoked+=id=>{_ = RemoveIntegrationGestures(id);foreach(var sub in eventClients.Values.Where(s=>s.ClientId==id))sub.Channel.Complete();};var path=Path.Combine(store.DirectoryPath,"credentials.json");try{Tokens=JsonSerializer.Deserialize<Tokens>(File.ReadAllText(path),JsonData.Options)??throw new InvalidDataException();}catch{Tokens=NewTokens();SettingsStore.Write(path,Tokens);}pipeline.NeedsPng=()=>!videoClients.IsEmpty;pipeline.Png+=OnPng;pipeline.Tracking.Message+=OnEvent;}
     static Tokens NewTokens()=>new(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
     public void RotateTokens(){Tokens=NewTokens();SettingsStore.Write(Path.Combine(store.DirectoryPath,"credentials.json"),Tokens);Access.RevokeAll();foreach(var c in videoClients.Values)c.Complete();foreach(var c in eventClients.Values)c.Channel.Complete();}
@@ -37,7 +38,7 @@ public sealed partial class LocalServer : IAsyncDisposable
             c.Response.Headers["Cache-Control"]="no-store";c.Response.Headers["X-Content-Type-Options"]="nosniff";c.Response.Headers["Referrer-Policy"]="no-referrer";
             var publicAccess=c.Request.Method=="POST"&&(c.Request.Path=="/api/v1/access/requests"||c.Request.Path=="/api/v1/access/token");
             if(c.Request.Path.StartsWithSegments("/api")&&!publicAccess&&!Authorized(c,c.Request.Method!="GET")){c.Response.StatusCode=401;return;}
-            try{await next(c);}catch(AccessLimitException){c.Response.StatusCode=429;c.Response.Headers.RetryAfter="60";}catch(JsonException){c.Response.StatusCode=400;}catch(ArgumentException){c.Response.StatusCode=400;}catch(FileNotFoundException){c.Response.StatusCode=404;}catch(BadHttpRequestException){c.Response.StatusCode=400;}
+            try{await next(c);}catch(AccessLimitException){c.Response.StatusCode=429;c.Response.Headers.RetryAfter="60";}catch(JsonException){c.Response.StatusCode=400;}catch(ArgumentException){c.Response.StatusCode=400;}catch(InvalidOperationException){c.Response.StatusCode=409;}catch(FileNotFoundException){c.Response.StatusCode=404;}catch(BadHttpRequestException){c.Response.StatusCode=400;}
         });
         server.MapPost("/api/v1/access/requests",async(HttpContext c)=>{var value=await c.Request.ReadFromJsonAsync<AccessRequestBody>(c.RequestAborted)??throw new ArgumentException();return Results.Json(Access.Request(value.AppName??"",value.Scope??"",value.Gestures),statusCode:202);});
         server.MapPost("/api/v1/access/token",async(HttpContext c)=>{var value=await c.Request.ReadFromJsonAsync<AccessTokenBody>(c.RequestAborted)??throw new ArgumentException();var result=Access.Poll(value.RequestId??"",value.RequestSecret??"");return Results.Json(result,statusCode:result.State switch{"not_found"=>404,"denied"=>403,"expired"=>410,"slow_down"=>429,"pending"=>202,_=>200});});
@@ -50,7 +51,7 @@ public sealed partial class LocalServer : IAsyncDisposable
         server.MapGet("/api/v1/tracking/face/latest",()=>pipeline.LatestFaceTracking());
         server.MapGet("/api/v1/tracking/hands/latest",()=>pipeline.LatestHandTracking());
         server.MapGet("/api/v1/recognition/rules",()=>pipeline.Settings.RecognitionRules);
-        server.MapGet("/api/v1/capabilities",()=>new{schemaVersions=new[]{1},effects=EffectCatalog.Ids,models=new{segmentation="Selfie Segmenter ONNX",pose="RTMPose-m Body7 ONNX · webcam upper-body landmarks",hands="MediaPipe Hands ONNX · 21 landmarks per hand, up to 2 hands",face="MediaPipe Face Landmarker ONNX · 478 landmarks",faceBlendshapes=false},recognition=new{eventType="recognition",gestures=new{face=RecognitionCatalog.Gestures("face"),hands=RecognitionCatalog.Gestures("hands"),pose=RecognitionCatalog.Gestures("pose")}},renderer="Direct3D11",transports=new[]{"png-websocket"},presets=store.Presets()});
+        server.MapGet("/api/v1/capabilities",()=>new{schemaVersions=new[]{1},effects=EffectCatalog.Ids,models=new{segmentation="Selfie Segmenter ONNX",pose="RTMPose-m Body7 ONNX · webcam upper-body landmarks",hands="MediaPipe Hands ONNX · 21 landmarks per hand, up to 2 hands",face="MediaPipe Face Landmarker ONNX · 478 landmarks",faceBlendshapes=false},recognition=new{eventType="recognition",gestures=new{face=RecognitionCatalog.Gestures("face"),hands=RecognitionCatalog.Gestures("hands"),pose=RecognitionCatalog.Gestures("pose")}},renderer="Direct3D11",transports=new[]{"png-websocket"},presets=store.Presets(),presetDetails=store.ListPresets(),activePresetId=store.ActivePresetId});
         server.MapGet("/api/v1/events",Events);
         server.MapPost("/api/v1/effects/{id}/trigger",(string id)=>{if(id!="glitch"||!pipeline.Settings.Effects.Any(e=>e.Id==id&&e.Enabled))return Results.NotFound();pipeline.Trigger();return Results.Ok(new{triggered=true});});
         server.MapPatch("/api/v1/effects/{id}",async(string id,HttpContext c)=>{
@@ -59,15 +60,15 @@ public sealed partial class LocalServer : IAsyncDisposable
             var node=System.Text.Json.Nodes.JsonNode.Parse(JsonData.Serialize(current))!.AsObject();foreach(var prop in patch.RootElement.EnumerateObject()){if(prop.Name=="id"||!node.ContainsKey(prop.Name))return Results.BadRequest();node[prop.Name]=System.Text.Json.Nodes.JsonNode.Parse(prop.Value.GetRawText());}
             var value=node.Deserialize<EffectOptions>(JsonData.Options)!.Normalize();var next=pipeline.Settings with{Effects=pipeline.Settings.Effects.Select(e=>e.Id==id?value:e).ToArray()};Apply(next);return Results.Ok(value);
         });
-        server.MapPost("/api/v1/presets/{id}/activate",(string id)=>{var next=store.ReadPreset(id) with{Ui=pipeline.Settings.Ui};Apply(next);return Results.Ok(new{activated=id});});
+        server.MapPost("/api/v1/presets/{id}/activate",async(string id)=>{if(ActivatePreset!=null)await ActivatePreset(id);else{var next=store.ReadPreset(id) with{Ui=pipeline.Settings.Ui};store.Save(pipeline.Settings);store.SelectPreset(id);Apply(next);}return Results.Ok(new{activated=id});});
         await server.StartAsync();
-        heartbeat=Task.Run(async()=>{try{using var timer=new PeriodicTimer(TimeSpan.FromMilliseconds(250));while(await timer.WaitForNextTickAsync(stop.Token))OnEvent(new{type="status",data=pipeline.LatestTracking(),face=pipeline.LatestFaceTracking(),hands=pipeline.LatestHandTracking(),modules=new{segmentation=pipeline.Tracking.Segmentation,pose=pipeline.Tracking.Pose,face=pipeline.Tracking.Face,hands=pipeline.Tracking.Hands},camera=pipeline.CameraState});}catch(OperationCanceledException){}});
+        heartbeat=Task.Run(async()=>{try{using var timer=new PeriodicTimer(TimeSpan.FromMilliseconds(250));while(await timer.WaitForNextTickAsync(stop.Token)){if(eventClients.IsEmpty)continue;OnEvent(new{type="status",data=pipeline.LatestTracking(),face=pipeline.LatestFaceTracking(),hands=pipeline.LatestHandTracking(),modules=new{segmentation=pipeline.Tracking.Segmentation,pose=pipeline.Tracking.Pose,face=pipeline.Tracking.Face,hands=pipeline.Tracking.Hands},camera=pipeline.CameraState});}}catch(OperationCanceledException){}});
     }
     void Apply(Settings next){store.Save(next);pipeline.Update(next);SettingsChanged?.Invoke(next);}
     async Task Video(HttpContext c){
         if(!c.WebSockets.IsWebSocketRequest){c.Response.StatusCode=400;return;}if(videoClients.Count>=8){c.Response.StatusCode=429;return;}
-        using var ws=await c.WebSockets.AcceptWebSocketAsync();var id=Guid.NewGuid();var channel=new LatestChannel<byte[]>();videoClients[id]=channel;channel.Put(pipeline.LatestPng??VideoPipeline.TransparentPng());
-        await Pump(ws,channel,c.RequestAborted);videoClients.TryRemove(id,out _);
+        using var ws=await c.WebSockets.AcceptWebSocketAsync();var id=Guid.NewGuid();var channel=new LatestChannel<byte[]>();videoClients[id]=channel;pipeline.OutputsChanged();channel.Put(pipeline.LatestPng??VideoPipeline.TransparentPng());
+        await Pump(ws,channel,c.RequestAborted);videoClients.TryRemove(id,out _);pipeline.OutputsChanged();
     }
     async Task Events(HttpContext c){
         if(!c.WebSockets.IsWebSocketRequest){c.Response.StatusCode=400;return;}if(eventClients.Count>=16){c.Response.StatusCode=429;return;}

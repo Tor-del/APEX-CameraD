@@ -48,7 +48,7 @@ float4 PS(VSOut input):SV_TARGET{
                 sum+=rgb*weight;total+=weight;
             }}
         }
-        result=round(saturate(sum/max(total,0.00001))*(parameters.w-1))/(parameters.w-1);
+        float3 smoothed=saturate(sum/max(total,0.00001));float value=max(smoothed.r,max(smoothed.g,smoothed.b));float quantized=round(value*(parameters.w-1))/(parameters.w-1);float tone=lerp(value,quantized,0.65);result=value>0.00001?smoothed*(tone/value):smoothed;
     }else{
         float2 gradient=0,alphaGradient=0;
         [loop] for(int y=-1;y<=1;y++){[loop] for(int x=-1;x<=1;x++){

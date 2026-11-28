@@ -10,9 +10,9 @@ static class ReleaseChecks
         var defaults=new Settings();Check(!defaults.Ui.StartMinimized&&!defaults.Ui.StartWithWindows&&defaults.Ui.ConfirmExit&&!defaults.Ui.CloseToTray,"startup defaults are off and closing is confirmed");
         var deleted=(defaults with{RecognitionRules=[]}).Normalize();Check(deleted.RecognitionRules.Length==0,"deleted built-in rules stay deleted after normalization and JSON roundtrip");
         Check(JsonSerializer.Deserialize<Settings>(JsonData.Serialize(deleted),JsonData.Options)!.Normalize().RecognitionRules.Length==0,"empty gesture list persists without repopulating");
-        Check(StartupRegistration.Command("C:/Program Files/APEX Camera.exe")=="\"C:/Program Files/APEX Camera.exe\" --startup","Windows startup quotes the executable path");
-        string Release(string link,bool preview=false)=>JsonData.Serialize(new{tag_name="v9.9.9",draft=false,prerelease=preview,assets=new[]{new{name="APEX-Camera-Setup-9.9.9-x64.exe",browser_download_url=link}}});
-        var installer="https://github.com/Tor-del/APEX-CameraD/releases/download/v9.9.9/APEX-Camera-Setup-9.9.9-x64.exe";
+        Check(StartupRegistration.Command("C:/Program Files/APEX CameraD.exe")=="\"C:/Program Files/APEX CameraD.exe\" --startup","Windows startup quotes the executable path");
+        string Release(string link,bool preview=false)=>JsonData.Serialize(new{tag_name="v9.9.9",draft=false,prerelease=preview,assets=new[]{new{name="APEX-CameraD-Setup-9.9.9-x64.exe",browser_download_url=link}}});
+        var installer="https://github.com/Tor-del/APEX-CameraD/releases/download/v9.9.9/APEX-CameraD-Setup-9.9.9-x64.exe";
         Check(ReleaseUpdates.Parse(Release(installer),"1.0.0")?.InstallerUrl==installer,"update parser selects the newer stable x64 installer");
         Check(ReleaseUpdates.Parse(Release(installer),"9.9.9")==null&&ReleaseUpdates.Parse(Release(installer,true),"1.0.0")==null&&ReleaseUpdates.Parse(Release("https://evil.example/setup.exe"),"1.0.0")==null,"update parser excludes installed versions, prereleases and external assets");
         await using var pipeline=new VideoPipeline(new(),ci);var store=new SettingsStore(System.IO.Path.Combine(root,"integration-release"));await using var server=new LocalServer(pipeline,store,17483);await server.Start();using var http=new HttpClient{BaseAddress=new(server.Origin)};

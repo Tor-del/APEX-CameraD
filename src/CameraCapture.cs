@@ -16,7 +16,7 @@ public sealed class CameraCapture : IAsyncDisposable
     public CameraMode? Actual {get;private set;}
     public CameraMode[] AvailableModes {get;private set;}=[];
     public string DeviceId {get;private set;}="";
-    public static async Task<CameraDevice[]> Devices()=> (await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture)).Select(d=>new CameraDevice(d.Id,d.Name)).ToArray();
+    public static async Task<CameraDevice[]> Devices()=> (await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture)).Where(d=>!d.Name.Contains("APEX CameraD",StringComparison.OrdinalIgnoreCase)).Select(d=>new CameraDevice(d.Id,d.Name)).ToArray();
     public async Task<CameraMode[]> Open(string deviceId)
     {
         await Stop();stopping=false;AvailableModes=[];DeviceId=deviceId;

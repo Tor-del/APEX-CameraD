@@ -1,0 +1,8 @@
+EXPORTS
+DllCanUnloadNow=WINRT_CanUnloadNow PRIVATE
+DllGetClassObject PRIVATE
+ApexVcamStart
+ApexVcamStop
+ApexVcamTestChannel
+ApexVcamTestSource
+ApexVcamTestFrame

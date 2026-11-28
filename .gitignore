@@ -17,3 +17,7 @@ credentials.json
 authorized-apps.json
 settings.json
 *.tmp
+
+vendor/windows-camera-reference/
+native/packages/
+native/VirtualCamera/build/
