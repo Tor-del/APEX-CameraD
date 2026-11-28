@@ -12,7 +12,6 @@ public sealed class SourceSlate
         if(brand!=null)return brand;
         var visual=new DrawingVisual();using(var draw=visual.RenderOpen()){
             draw.DrawRectangle(new SolidColorBrush(Color.FromRgb(24,27,33)),null,new Rect(0,0,1280,720));
-            var glow=new RadialGradientBrush(Color.FromArgb(90,0,112,170),Colors.Transparent);draw.DrawEllipse(glow,null,new Point(640,300),430,310);
             var icon=new BitmapImage();icon.BeginInit();icon.CacheOption=BitmapCacheOption.OnLoad;icon.UriSource=new Uri(Path.Combine(AppContext.BaseDirectory,"Assets/app-icon.png"));icon.EndInit();icon.Freeze();
             draw.DrawImage(icon,new Rect(416,20,448,448));
             var title=new FormattedText("APEX CameraD",CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface(new FontFamily("Segoe UI"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal),80,Brushes.White,1);
