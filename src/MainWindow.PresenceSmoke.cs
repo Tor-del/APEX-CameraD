@@ -38,6 +38,17 @@ public sealed partial class MainWindow
                 cropToggle.IsChecked=true;((Button)Elements(body).Single(e=>e.Name=="SourceCropHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if(!pipeline.Settings.SourceCrop.Enabled||Elements(body).Single(e=>e.Name=="SourceCropContent").Visibility!=Visibility.Collapsed)throw new InvalidOperationException("Collapsing crop must not disable it");
                 ((Button)Elements(body).Single(e=>e.Name=="SourceCropHeader")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));sourceLeft.BringIntoView();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await capture(this,"source-crop-"+language);
+                ((CheckBox)Elements(body).Single(e=>e.Name=="SourceCropKeepOutputSize")).IsChecked=true;
+                if(!pipeline.Settings.SourceCrop.KeepOutputSize||SourceOutputFormat().Width!=pipeline.Settings.Camera.Width)throw new InvalidOperationException("Fixed-size crop checkbox did not retain the original output format");
+                var fixedLeft=Elements(body).Single(e=>e.Name=="SourceCropLeft");Elements(fixedLeft).OfType<Slider>().Single().Value=320;
+                if(SourceOutputFormat().Width!=pipeline.Settings.Camera.Width)throw new InvalidOperationException("Changing crop margins changed fixed output dimensions");
+                fixedLeft.BringIntoView();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await capture(this,"source-crop-fixed-"+language);
+                var recommended=pipeline.Settings.SourceCrop.Recommendation(pipeline.Settings.Camera.Width,pipeline.Settings.Camera.Height)!.Value;
+                ((Button)Elements(body).Single(e=>e.Name=="SourceCropRecommended")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if(pipeline.Settings.SourceCrop.OutputResolution!=SourceCropOptions.SizeKey(recommended))throw new InvalidOperationException("Source crop recommendation button did not apply its suggested size");
+                var sizeChoice=Elements(Elements(body).Single(e=>e.Name=="SourceCropResolution")).OfType<ComboBox>().Single();sizeChoice.SelectedIndex=Array.FindIndex(SourceCropOptions.StandardSizes,s=>s==(1280,720))+1;
+                if(pipeline.Settings.SourceCrop.OutputResolution!="1280x720"||SourceOutputFormat().Width!=1280||SourceOutputFormat().Height!=720)throw new InvalidOperationException("Standard output resolution selector did not apply 720p");
+                Elements(body).Single(e=>e.Name=="SourceCropResolution").BringIntoView();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await capture(this,"source-crop-resolution-"+language);
                 pipeline.Update(pipeline.Settings with{SourceCrop=new()});
             }
         }finally{pipeline.Update(original);BuildShell();}

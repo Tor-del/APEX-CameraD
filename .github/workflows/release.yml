@@ -46,9 +46,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'OBS page checks failed' }
       - name: Install Inno Setup if needed
         run: |
-          if (-not (Test-Path -LiteralPath "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
-            choco install innosetup --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          $compilerPath = if ($compiler) { $compiler.Source } else { "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" }
+          $compilerVersion = if (Test-Path -LiteralPath $compilerPath) { [version](Get-Item -LiteralPath $compilerPath).VersionInfo.FileVersion } else { [version]'0.0' }
+          if ($compilerVersion -lt [version]'6.6.0') {
+            choco upgrade innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup 6.6+ installation failed' }
           }
       - name: Build installer and portable archive
         run: ./installer/build.ps1

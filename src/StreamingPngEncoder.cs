@@ -8,12 +8,20 @@ namespace ApexCamera;
 // over smallest-file compression; retain exact straight RGB and alpha values.
 public sealed class StreamingPngEncoder : IDisposable
 {
-    readonly MemoryStream stream=new();
+    readonly MemoryStream stream=new();readonly bool forceUncompressed;
+    int previousWidth,previousHeight,previousFps,retry;bool preferUncompressed;
+    public bool LastUncompressed {get;private set;}
+    public StreamingPngEncoder(bool uncompressed=false){forceUncompressed=uncompressed;}
     byte[] row=[];
     static readonly uint[] crcTable=CreateCrcTable();
 
-    public byte[] Encode(int width,int height,ReadOnlySpan<byte> bgra){
+    public byte[] Encode(int width,int height,ReadOnlySpan<byte> bgra,int fps=0){
         if(width<=0||height<=0||bgra.Length!=checked(width*height*4))throw new ArgumentException("Invalid BGRA frame dimensions");
+        if(width!=previousWidth||height!=previousHeight||fps!=previousFps){previousWidth=width;previousHeight=height;previousFps=fps;preferUncompressed=false;retry=0;}
+        // Retry compression periodically: a quiet scene may fit the budget again.
+        bool trial=preferUncompressed&&--retry<=0;
+        LastUncompressed=forceUncompressed||fps>0&&preferUncompressed&&!trial;
+        long started=System.Diagnostics.Stopwatch.GetTimestamp();
         int stride=checked(width*4);
         if(row.Length!=stride+1)row=new byte[stride+1];
         stream.SetLength(0);stream.Position=0;
@@ -24,7 +32,7 @@ public sealed class StreamingPngEncoder : IDisposable
         Chunk("IHDR"u8,header);
         int chunkStart=(int)stream.Position;
         stream.Write(new byte[4]);stream.Write("IDAT"u8);
-        using(var zlib=new ZLibStream(stream,CompressionLevel.Fastest,leaveOpen:true)){
+        using(var zlib=new ZLibStream(stream,LastUncompressed?CompressionLevel.NoCompression:CompressionLevel.Fastest,leaveOpen:true)){
             row[0]=1; // Sub filter: neighboring pixels compress without adaptive filter trials.
             for(int y=0;y<height;y++){
                 var source=bgra.Slice(y*stride,stride);
@@ -42,7 +50,14 @@ public sealed class StreamingPngEncoder : IDisposable
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(chunkStart,4),chunkEnd-chunkStart-8);
         WriteUInt(Crc(bytes.AsSpan(chunkStart+4,chunkEnd-chunkStart-4)));
         Chunk("IEND"u8,[]);
-        return stream.ToArray();
+        var result=stream.ToArray();
+        if(fps>0&&!forceUncompressed&&!LastUncompressed){
+            double elapsed=System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            // Avoid spending most of a frame on compression with little size benefit.
+            preferUncompressed=elapsed>1000d/fps*.65&&result.Length>bgra.Length*.3;
+            retry=Math.Max(1,fps)*2;
+        }
+        return result;
     }
 
     void WriteUInt(uint value){Span<byte> bytes=stackalloc byte[4];BinaryPrimitives.WriteUInt32BigEndian(bytes,value);stream.Write(bytes);}

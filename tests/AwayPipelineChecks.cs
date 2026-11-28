@@ -16,6 +16,12 @@ static class AwayPipelineChecks
         pipeline.NeedsPreview=()=>false;pipeline.NeedsPng=()=>false;pipeline.NativeOutputRate=()=>30;
         await pipeline.Start();await Until(()=>pipeline.LatestFrame is {Width:12,Height:12});
         Check(pipeline.Actual?.Width==16&&launches==1,"live source crop changes delivered dimensions before effects without restarting physical capture");
+        pipeline.Update(pipeline.Settings with{SourceCrop=pipeline.Settings.SourceCrop with{KeepOutputSize=true}});await Until(()=>pipeline.LatestFrame is {Width:16,Height:16});
+        int resizeClears=0;pipeline.Png+=data=>{if(data.Length>24&&System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(16,4))!=16)Interlocked.Increment(ref resizeClears);};
+        pipeline.Update(pipeline.Settings with{SourceCrop=pipeline.Settings.SourceCrop with{Left=6,Right=2,Top=2,Bottom=0}});await Until(()=>pipeline.LatestFrame is {Width:16,Height:16});
+        Check(launches==1&&resizeClears==0&&VirtualVideoFormat.From(pipeline.Settings,pipeline.Actual)==new VirtualVideoFormat(16,16,30),"live fixed-size crop changes neither native format nor published clear-frame dimensions");
+        pipeline.Update(pipeline.Settings with{SourceCrop=pipeline.Settings.SourceCrop with{OutputResolution="640x480"}});await Until(()=>pipeline.LatestFrame is {Width:640,Height:480});
+        Check(launches==1&&VirtualVideoFormat.From(pipeline.Settings,pipeline.Actual)==new VirtualVideoFormat(640,480,30),"selecting a standard source canvas changes delivered size without reopening physical capture");
         pipeline.Update(pipeline.Settings with{SourceCrop=new()});await Until(()=>pipeline.LatestFrame is {Width:16,Height:16});
         Check(launches==1&&pipeline.LatestPng==null,"resetting live crop restores source dimensions without OBS or a capture restart");
         pipeline.Update(pipeline.Settings with{SourceCrop=new(4,2,2,0,Enabled:false)});

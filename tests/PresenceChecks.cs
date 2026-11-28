@@ -47,6 +47,10 @@ static class PresenceChecks
     }
     public static void Render(GpuRenderer gpu){
         const int w=64,h=48;var raw=new RawFrame(900,Clock.Ms,DateTimeOffset.UtcNow,w,h,Enumerable.Range(0,w*h).SelectMany(_=>new byte[]{40,100,180,255}).ToArray());var normal=gpu.Render(raw,null,new());
+        var padded=new SourceCropOptions(16,0,16,0,KeepOutputSize:true).Apply(raw);var paddedOutput=gpu.Render(padded,null,new());
+        Check(paddedOutput.Width==w&&paddedOutput.Height==h&&paddedOutput.Bgra[3]==0&&paddedOutput.Bgra[(h/2*w+w/2)*4+3]==255,"GPU preserves fixed-crop padding alpha and the original output canvas");
+        var zoomedPadding=gpu.Render(padded,null,new(){Image=new(Zoom:1.1f)});
+        Check(Enumerable.Range(0,w*h).Any(i=>zoomedPadding.Bgra[i*4+3]>0&&zoomedPadding.Bgra[i*4+3]<255)&&Enumerable.Range(0,w*h).Where(i=>zoomedPadding.Bgra[i*4+3]>0).All(i=>zoomedPadding.Bgra[i*4+2]>=179),"framing resamples transparent fixed-crop borders without darkening their RGB");
         OutputFrame Dust(float amount,double offset=0)=>gpu.Render(raw with{CapturedMs=raw.CapturedMs+offset},null,new(){Effects=[EffectOptions.Create("disintegrate") with{ParticleAmount=amount}]});
         var gone=Dust(100);Check(Dust(0).Bgra.SequenceEqual(normal.Bgra)&&Enumerable.Range(0,w*h).All(i=>gone.Bgra[i*4+3]==0),"static particles have exact zero and fully dispersed endpoints");
         var half=Dust(50);Check(half.Bgra.SequenceEqual(Dust(50,5000).Bgra),"particle amount is static and never advances with capture time");

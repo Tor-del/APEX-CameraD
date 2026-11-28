@@ -25,6 +25,12 @@ static class StreamingPngChecks
                 foreach(byte value in encoded.AsSpan(start+4,length+4)){crc^=value;for(int bit=0;bit<8;bit++)crc=(crc&1)!=0?0xedb88320u^(crc>>1):crc>>1;}
                 Check(~crc==BinaryPrimitives.ReadUInt32BigEndian(encoded.AsSpan(start+8+length,4)),"PNG chunk passes an independent CRC check");start+=length+12;
             }
+            using(var uncompressed=new StreamingPngEncoder(uncompressed:true)){
+                var raw=uncompressed.Encode(w,h,pixels,30);using var rawStream=new MemoryStream(raw);
+                var rawDecoded=new PngBitmapDecoder(rawStream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames[0];
+                var rawBgra=new FormatConvertedBitmap(rawDecoded,PixelFormats.Bgra32,null,0);var rawPixels=new byte[pixels.Length];rawBgra.CopyPixels(rawPixels,w*4,0);
+                Check(uncompressed.LastUncompressed&&rawPixels.SequenceEqual(pixels),$"uncompressed live PNG preserves exact BGRA and alpha at {w}x{h}");
+            }
             var original=encoded.ToArray();random.NextBytes(pixels);encoder.Encode(w,h,pixels);
             Check(encoded.SequenceEqual(original),"encoding the next frame does not modify previously returned PNG bytes");
         }

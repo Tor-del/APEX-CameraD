@@ -47,8 +47,15 @@ float2 glitchUv(float2 uv,float layer){
     uv+=Noise.Sample(LinearWrap,uv*glitch.z*glitch.z).rg*seeds.xy*(glitch.z*.2);
     return uv;
 }
+float4 sourcePixel(int2 p){float4 c=Source.Load(int3(clamp(p,int2(0,0),int2(misc.yz)-1),0));return float4(c.rgb*c.a,c.a);}
+float4 sourceColor(float2 uv){
+    if(sizeTime.w<.5)return Source.Sample(LinearClamp,uv);
+    float2 p=uv*misc.yz-.5;int2 a=int2(floor(p));float2 t=frac(p);
+    float4 c=lerp(lerp(sourcePixel(a),sourcePixel(a+int2(1,0)),t.x),lerp(sourcePixel(a+int2(0,1)),sourcePixel(a+int2(1,1)),t.x),t.y);
+    return float4(c.a>.00001?c.rgb/c.a:0,c.a);
+}
 float4 rawLayer(float2 uv,float layer){
-    float2 p=sourceUv(uv);float4 src=Source.Sample(LinearClamp,p);src.a=sizeTime.w>.5?src.a:1;
+    float2 p=sourceUv(uv);float4 src=sourceColor(p);src.a=sizeTime.w>.5?src.a:1;
     float a=alphaAt(uv);float4 bg=0;
     if(layer==1)return float4(src.rgb*a*src.a,a*src.a);
     if(back.x<.5)bg=src;

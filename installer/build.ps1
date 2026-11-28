@@ -15,8 +15,10 @@ if (Test-Path -LiteralPath $payload) {
 }
 dotnet publish (Join-Path $projectRoot 'APEX.Camera.csproj') -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $payload
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
-if (-not $Compiler) { $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe' }
-if (-not (Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 ISCC.exe is required' }
+if (-not $Compiler) {
+    $Compiler = @((Join-Path $env:ProgramFiles 'Inno Setup 7/ISCC.exe'),(Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+}
+if (-not $Compiler -or -not (Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6.6 or newer ISCC.exe is required' }
 & $Compiler "/DPayload=$payload" "/DReleaseVersion=$version" (Join-Path $PSScriptRoot 'APEXCameraD.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer failed' }
 $archive = Join-Path $projectRoot "artifacts/APEX-CameraD-Portable-$version-x64.zip"

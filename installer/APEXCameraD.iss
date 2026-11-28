@@ -1,6 +1,9 @@
 #ifndef Payload
   #error "Run installer/build.ps1"
 #endif
+#if Ver < EncodeVer(6,6,0)
+  #error "Inno Setup 6.6 or newer is required for the dark installer"
+#endif
 [Setup]
 AppId=APEXCameraD.Desktop
 AppName=APEX CameraD
@@ -12,10 +15,11 @@ PrivilegesRequired=lowest
 MinVersion=10.0.19041
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-AppMutex=Local\APEXCameraD.Desktop
+; Restart Manager asks to close running copies on Preparing to Install.
+; AppMutex would block Setup before that page.
 CloseApplications=yes
 RestartApplications=no
-WizardStyle=modern
+WizardStyle=modern dark includetitlebar
 SetupIconFile=..\Assets\app-icon.ico
 UninstallDisplayIcon={app}\Assets\app-icon-{#ReleaseVersion}.ico
 ChangesAssociations=yes
@@ -43,11 +47,25 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 Filename: "{app}\APEX CameraD.exe"; Description: "{cm:LaunchProgram,APEX CameraD}"; Flags: nowait postinstall skipifsilent
 
 [CustomMessages]
+en.CloseBeforeUninstall=Please close APEX CameraD, then click Retry to continue uninstalling.
+ru.CloseBeforeUninstall=Закройте APEX CameraD и нажмите «Повторить», чтобы продолжить удаление.
 en.ComponentCleanupFailed=Could not remove the virtual camera component. Uninstallation has been canceled; the application is still installed.
 ru.ComponentCleanupFailed=Не удалось удалить компонент виртуальной камеры. Удаление отменено; приложение осталось установленным.
 
 [Code]
 var ComponentRestartRequired: Boolean;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := True;
+  { Keep the previous running-app safeguard for removal only. }
+  while CheckForMutexes('Local\APEXCameraD.Desktop') do begin
+    if MsgBox(CustomMessage('CloseBeforeUninstall'), mbInformation, MB_RETRYCANCEL) = IDCANCEL then begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
 
 function ShouldCreateDesktopShortcut: Boolean;
 begin

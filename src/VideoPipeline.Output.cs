@@ -27,5 +27,5 @@ public sealed partial class VideoPipeline
         return layers;
     }
     public static string ObsMediaKey(ObsOptions options)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(options.AwayMode+"|"+options.Media)))[..16];
-    public object ObsState(){var s=Settings;string key=ObsMediaKey(s.Obs);bool captureRunning=CameraState=="running"&&Clock.Ms-LastCapturedMs<1500;bool running=captureRunning||NeedsPng?.Invoke()==true;return new{composited=true,running,enabled=s.Obs.AwayEnabled,opacity=s.Obs.Opacity,away=captureRunning&&s.Obs.AwayEnabled&&AwayActive,mode=s.Obs.AwayMode,color=s.Obs.Color,mediaKey=key,hasMedia=s.Obs.Media!="",personPresent=PersonPresent};}
+    public object ObsState(){var s=Settings;string key=ObsMediaKey(s.Obs);bool captureRunning=CameraState=="running"&&Clock.Ms-LastCapturedMs<1500;bool running=s.BrowserOutputEnabled&&(captureRunning||NeedsPng?.Invoke()==true);return new{composited=true,running,enabled=s.Obs.AwayEnabled,opacity=s.Obs.Opacity,away=captureRunning&&s.Obs.AwayEnabled&&AwayActive,mode=s.Obs.AwayMode,color=s.Obs.Color,mediaKey=key,hasMedia=s.Obs.Media!="",personPresent=PersonPresent};}
 }
