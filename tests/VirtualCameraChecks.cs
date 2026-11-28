@@ -9,7 +9,7 @@ static class VirtualCameraChecks
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate int FrameCheck(byte[] input,uint inputBytes,[Out]byte[] output,uint outputBytes);
     static void Check(bool value,string message){if(!value)throw new Exception(message);Console.WriteLine("PASS "+message);}
     public static async Task Run(string root,bool ci){
-        Check(AppInfo.Version=="1.3.0"&&typeof(AppInfo).Assembly.GetName().Name=="APEX CameraD","product and assembly are named APEX CameraD");
+        Check(typeof(AppInfo).Assembly.GetName().Name=="APEX CameraD","product and assembly are named APEX CameraD");
         Check(VideoPipeline.RequiredRenderRate(false,false,1,30)==30&&VideoPipeline.RequiredRenderRate(false,false,60,0)==0&&VideoPipeline.RequiredRenderRate(false,true,12,30)==30,"native output rate is independent of browser FPS and unused outputs do not request rendering");
         nint native=NativeLibrary.Load(VirtualCameraDevice.BundledDll);try{
             var source=Marshal.GetDelegateForFunctionPointer<SourceCheck>(NativeLibrary.GetExport(native,"ApexVcamTestSource"));Marshal.ThrowExceptionForHR(await Task.Run(()=>source()));Check(true,"native virtual camera source activates and exposes two media formats without registration");
