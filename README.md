@@ -43,13 +43,13 @@ Settings include language, theme, start minimized, start with Windows and close 
 
 **About** shows the installed version and checks GitHub Releases for updates. The same update dialog is used at launch and for manual checks: download installer, not now, or skip this release. Downloads open directly from GitHub in your browser; installation remains under your control. Local camera processing works offline.
 
-The Presets page highlights the active preset and saves its changes automatically. Use Activate in a preset row to switch; its three-dot menu contains Duplicate, Rename, Export and Delete. New and Import create inactive entries. Switching saves the previous preset first; UI preferences and credentials remain global. At least one active preset is retained. Reset creates a fresh active preset while preserving the saved ones.
+The Presets page highlights the active preset and saves its changes automatically. Use the checkbox before a preset name to switch; unchecking it keeps working settings without preset autosave. Clicking the name does not activate it; its three-dot menu contains Duplicate, Rename, Export and Delete. New and Import create inactive entries. Switching saves the previous preset first; UI preferences and credentials remain global. At least one saved preset is retained. Reset creates a fresh active preset while preserving the saved ones.
 
 Configuration is stored in `%LOCALAPPDATA%\APEX CameraD`. Resetting current settings restarts the app and disables Windows startup; saved presets and API/OBS credentials are retained. Media files are never deleted. There are no global hotkeys.
 
 ## Build
 
-Install the .NET 10 SDK, Visual Studio 2022 C++ build tools, CMake and Windows SDK 10.0.26100, then run in PowerShell:
+Install the .NET 10 SDK, Visual Studio 2022 or 2026 C++ build tools, CMake (4.2+ for VS 2026) and Windows SDK 10.0.26100, then run in PowerShell:
 
 ```powershell
 ./scripts/Install-Models.ps1
