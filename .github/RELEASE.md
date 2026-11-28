@@ -1,31 +1,29 @@
-# APEX CameraD 1.3.10
+# APEX CameraD 1.3.11
 
-Native Windows camera effects, local recognition and streaming output, built with C# / WPF and Direct3D 11. No embedded WebView2.
+## Chroma key and shared presence replacement
 
-## Faster browser output and refreshed icon
+- Choose a Chroma Key color from the palette in Virtual camera to replace transparent and translucent areas on that output. OBS keeps its alpha channel.
+- Move absence replacement into the new Presence section. Transparent output, a color, an image or a silent looping video now works for both OBS and the virtual camera, independently of an OBS connection.
+- Select separate post-effects for absence and return, with an adjustable transition duration. Effects fire once per state change and reuse saved effect settings; interrupted transitions resume from the last displayed frame.
 
-- Replace the WPF live-output PNG encoder with a reusable streaming encoder that favors low latency while preserving exact colors and transparency. The existing browser URL and PNG transport stay compatible.
-- A local synthetic benchmark measured approximately four times faster encoding: 94.90 to 24.27 ms at 720p and 208.36 to 51.99 ms at 1080p. PNG messages were about 1.6 times larger. These figures measure encoding only, not end-to-end OBS FPS.
-- Add exact-pixel, transparency, chunk-integrity and buffer-reuse checks, plus an opt-in encoder benchmark.
-- Refresh the existing blue camera icon with translucent layered glass, polished edges and Liquid Glass inspired highlights. Include all nine Windows icon sizes.
-- Render the startup splash and guide welcome screen from the same icon asset. The installer refreshes Start menu and existing desktop shortcuts using a versioned icon path and asks Explorer to refresh its cached information.
+## New post-effects
 
-The FPS improvement has not been measured with a physical camera in OBS.
+- Particle disintegration and reintegration, with intensity, duration, particle size, travel and replay controls.
+- CROP with four independent margins, transparent removal or stretching the selected area to the fixed output canvas.
+- Frame transform with separate X/Y scaling, offsets, arbitrary rotation and horizontal/vertical flips.
+- Crop and transforms process the finished stream, including attached media and standalone particles. Transparent exposed areas support the virtual chroma key color. Existing presets remain compatible.
+- Preserve processed-frame alpha during event postprocessing and use premultiplied resampling for soft transparent edges.
 
-## Features
+There are now 21 post-effects. Russian and English controls include reset actions for crop and transforms.
 
-- Process camera video with 17 effects, background removal/replacement, output masks and landmark-attached images or videos.
-- Send processed video to an OBS Browser Source with transparency, or use the optional Windows 11 virtual camera.
-- Recognize 478 face landmarks, up to two 21-point hands and 17 body landmarks. Configure named gesture rules and integrate other apps through an approved local REST / WebSocket API.
-- Use demand-driven capture, bounded camera recovery, clear red error actions and a rounded versioned startup splash.
-- Follow the offline Russian/English Getting started guide. New installations inherit the installer language; portable builds use a supported Windows UI language or English.
+## Validation
+
+Local Release builds, the complete functional suite with Direct3D WARP, OBS page logic tests and Russian/English UI smoke checks passed. Checks cover alpha handling, geometry, particles, event transitions, settings roundtrip and presence demand without OBS. Screenshots and intermediate particle frames were visually inspected. Real camera/OBS/receiving-app acceptance and performance remain manual checks.
 
 ## Downloads
 
-Choose the x64 **Setup** installer or extract the entire **Portable** ZIP. The runtime and models are included. SHA-256 checksums and three demonstration videos are attached.
+Choose the x64 **Setup** installer or extract the entire **Portable** ZIP. The .NET runtime and recognition models are included. SHA-256 checksums and three demonstration videos are attached.
 
-Windows 10 2004 (19041) or newer is required. The optional virtual camera needs Windows 11 and an administrator prompt for installing/updating/removing its user-mode component. If offered, update an existing component in the Virtual camera page. Camera access and compatibility with receiving applications depend on the device and Windows permissions.
+Windows 10 2004 (19041) or newer is required. The optional virtual camera requires Windows 11; installing or updating its user-mode component requests administrator access.
 
-See the [README and videos](https://github.com/Tor-del/APEX-CameraD#video-walkthrough), [recognition / API overview](https://github.com/Tor-del/APEX-CameraD#recognition-and-app-integrations) and [API documentation](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/API.md).
-
-Automated functional, native-stream and UI checks use public fixtures and synthetic capture; no physical-camera performance benchmark was run.
+[README](https://github.com/Tor-del/APEX-CameraD#readme) · [Русский](https://github.com/Tor-del/APEX-CameraD/blob/main/README.ru.md) · [API](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/API.md)

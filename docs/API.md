@@ -108,7 +108,7 @@ All read grants can read recognition rules and events, including ownership label
 - `PATCH /api/v1/effects/{id}`: update supported fields of an existing effect, without changing its ID.
 - `POST /api/v1/presets/{id}/activate`: activate a saved preset; the previous active preset is saved first, the selected ID is persisted, and UI preferences are retained. Camera parameters changing during capture trigger stop/change/start. A busy reconfiguration can return 409.
 
-Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`, `aura`, `vhs`, `mask`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0â€“100). Letterbox always uses the whole frame. Main extra fields:
+Effect IDs: `chromatic`, `glitch`, `scanlines`, `vignette`, `monochrome`, `color_adjust`, `letterbox`, `sepia`, `selective_color`, `film_grain`, `posterize`, `pixelate`, `outline`, `cartoon`, `aura`, `vhs`, `mask`, `disintegrate`, `reintegrate`, `crop`, `transform`. Common fields: `enabled`, `target` (`frame`, `person`, `background`), `intensity` (0â€“100). Letterbox always uses the whole frame. Main extra fields:
 
 | Effect | Fields |
 | --- | --- |
@@ -129,3 +129,13 @@ Cartoon fill and outlines run as separate native GPU passes after primary color 
 `/obs#OUTPUT_KEY` is the Browser Source page; it uses `/video` (PNG WebSocket), `/obs/state` and `/obs/media`. Its output key is separate from integration tokens and does not grant API access. Opacity is applied by page CSS. The absence placeholder is delayed, and errors do not reveal a stale source frame. Output supports up to 8 video and 16 API WebSocket clients.
 
 Additional effect fields: auraColor #RRGGBB, auraRadius 1â€“160 px, auraPulseSpeed 0â€“4 Hz, auraPulseAmount 0â€“100; vhsShift 0â€“80 px, vhsBandHeight 1â€“40 px, vhsSpeed 0â€“5; maskShape circle/square/rounded/star/image, maskImage local path, maskChannel auto/alpha/brightness, maskScale 0.05â€“2, maskX/maskY -1â€“1, maskRotation -180â€“180Â°, maskFeather 0â€“40 px, maskInvert boolean.
+
+Presence replacement is shared by preview, OBS and virtual output. For compatibility, it remains under `obs`: `awayEnabled`, `absenceDelay` (0–60000 ms), `awayMode`, `color`, `media`, plus `awayEffect` / `returnEffect` (effect ID or empty string) and `transitionDuration` (200–10000 ms). Each edge fires once and uses the corresponding effect card parameters, including when that card is disabled; absent cards use defaults. Ordinary triggered effects apply to the composited output; aura still requires a person mask. Particle transitions use the full output and preserve alpha. `/obs/state` returns `composited: true`; consumers should display the PNG output rather than replacing it independently.
+
+`virtualOutput` contains `chromaKeyEnabled` (default false) and `chromaKeyColor` (#RRGGBB, default #00FF00). This affects only native virtual-camera publication and its output preview. `disintegrate` / `reintegrate` add `particleDuration` (200–10000 ms), `particleSize` (2–32 px), `particleTravel` (20–600 px). Standalone animations start when enabled; disintegration holds transparency until disabled or replayed, while reintegration finishes on the live image.
+
+Whole-frame geometry effects:
+- `crop`: `cropLeft`, `cropRight`, `cropTop`, `cropBottom` (0–99 percent); opposing margins are proportionally constrained to a combined 99 percent. `cropResize` (default false) stretches the retained rectangle to the fixed output canvas; otherwise cropped pixels become transparent.
+- `transform`: `transformScaleX`, `transformScaleY` (10–400 percent, defaults 100); `transformX`, `transformY` (-100–100 percent of output width/height); `transformRotation` (-180–180 degrees, clockwise); `transformFlipX`, `transformFlipY` (boolean).
+
+Both force `target: frame`, support `enabled` and `intensity`, and do not request segmentation. Intensity interpolates crop margins and transform scale/position/angle from neutral; flip toggles apply when intensity is nonzero. They run after attachments, output masks and standalone particles, in crop-then-transform order, before presence transition compositing. Output dimensions stay fixed. Resampling uses premultiplied linear RGBA and transparent borders. Both can also be selected as presence event effects.

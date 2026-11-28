@@ -4,7 +4,15 @@ using System.Text;
 namespace ApexCamera;
 public sealed partial class VideoPipeline
 {
-    readonly AbsenceGate absence=new();
+    public const string PresenceMediaId="@presence";
+    readonly AbsenceGate absence=new();readonly PresenceTransition presenceTransition=new();int presenceReset;
+    OutputFrame? previousOutput;
+    public AttachmentMedia PresenceMedia {get;}=new();
+    RawFrame? PresenceVideo(Settings config){try{return config.Background.Media==""?null:PresenceMedia.Get(new(){Id=PresenceMediaId,Media=config.Background.Media});}catch(Exception e){PresenceMedia.Errors[PresenceMediaId]=e.Message;return null;}}
+    Settings PresenceSettings(Settings config){
+        if(AwayActive)config=config with{Background=config.Background with{Mode=config.Obs.AwayMode,Color=config.Obs.Color,Media=config.Obs.Media},Effects=[],Attachments=[]};
+        return config;
+    }
     public AttachmentMedia AttachmentMedia {get;}=new();
     public bool? PersonPresent {get;private set;}
     public bool AwayActive=>absence.Active;
@@ -23,5 +31,5 @@ public sealed partial class VideoPipeline
         return layers;
     }
     public static string ObsMediaKey(ObsOptions options)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(options.AwayMode+"|"+options.Media)))[..16];
-    public object ObsState(){var s=Settings;string key=ObsMediaKey(s.Obs);bool captureRunning=CameraState=="running"&&Clock.Ms-LastCapturedMs<1500;bool running=captureRunning||NeedsPng?.Invoke()==true;return new{running,enabled=s.Obs.AwayEnabled,opacity=s.Obs.Opacity,away=captureRunning&&s.Obs.AwayEnabled&&AwayActive,mode=s.Obs.AwayMode,color=s.Obs.Color,mediaKey=key,hasMedia=s.Obs.Media!="",personPresent=PersonPresent};}
+    public object ObsState(){var s=Settings;string key=ObsMediaKey(s.Obs);bool captureRunning=CameraState=="running"&&Clock.Ms-LastCapturedMs<1500;bool running=captureRunning||NeedsPng?.Invoke()==true;return new{composited=true,running,enabled=s.Obs.AwayEnabled,opacity=s.Obs.Opacity,away=captureRunning&&s.Obs.AwayEnabled&&AwayActive,mode=s.Obs.AwayMode,color=s.Obs.Color,mediaKey=key,hasMedia=s.Obs.Media!="",personPresent=PersonPresent};}
 }

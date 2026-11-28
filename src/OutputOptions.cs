@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 
 namespace ApexCamera;
-public sealed record ObsOptions(bool AwayEnabled=false,int AbsenceDelay=3000,string AwayMode="transparent",string Color="#253148",string Media="",float Opacity=1)
+public sealed record ObsOptions(bool AwayEnabled=false,int AbsenceDelay=3000,string AwayMode="transparent",string Color="#253148",string Media="",float Opacity=1,string AwayEffect="",string ReturnEffect="",int TransitionDuration=1400)
 {
-    public ObsOptions Normalize()=>this with{AbsenceDelay=Math.Clamp(AbsenceDelay,0,60000),AwayMode=AwayMode is "color" or "image" or "video"?AwayMode:"transparent",Color=Regex.IsMatch(Color??"","^#[0-9a-fA-F]{6}$")?Color!:"#253148",Media=Media??"",Opacity=EffectOptions.Clamp(Opacity,0,1)};
+    public ObsOptions Normalize()=>this with{AwayEffect=EffectCatalog.IsSupported(AwayEffect)?AwayEffect:"",ReturnEffect=EffectCatalog.IsSupported(ReturnEffect)?ReturnEffect:"",TransitionDuration=Math.Clamp(TransitionDuration,200,10000),AbsenceDelay=Math.Clamp(AbsenceDelay,0,60000),AwayMode=AwayMode is "color" or "image" or "video"?AwayMode:"transparent",Color=Regex.IsMatch(Color??"","^#[0-9a-fA-F]{6}$")?Color!:"#253148",Media=Media??"",Opacity=EffectOptions.Clamp(Opacity,0,1)};
 }
 public sealed record MediaAttachment
 {
@@ -26,4 +26,15 @@ public sealed class AbsenceGate
     public bool Active {get{lock(sync)return active;}}
     public void Reset(){lock(sync){since=null;active=false;last=0;}}
     public bool Update(bool? present,double now,bool enabled,int delay){lock(sync){if(!enabled||present==true){since=null;active=false;last=now;return false;}if(present==null){since=null;last=now;return active;}if(now<last||now-last>2000)since=null;last=now;since??=now;if(now-since>=delay)active=true;return active;}}
+}
+
+public sealed record VirtualOutputOptions(bool ChromaKeyEnabled=false,string ChromaKeyColor="#00FF00")
+{
+    public VirtualOutputOptions Normalize()=>this with{ChromaKeyColor=Regex.IsMatch(ChromaKeyColor??"","^#[0-9a-fA-F]{6}$")?ChromaKeyColor!:"#00FF00"};
+    public OutputFrame Composite(OutputFrame frame){
+        if(!ChromaKeyEnabled)return frame;
+        var pixels=(byte[])frame.Bgra.Clone();int r=Convert.ToInt32(ChromaKeyColor.Substring(1,2),16),g=Convert.ToInt32(ChromaKeyColor.Substring(3,2),16),b=Convert.ToInt32(ChromaKeyColor.Substring(5,2),16);
+        for(int i=0;i<pixels.Length;i+=4){int a=pixels[i+3];pixels[i]=(byte)((pixels[i]*a+b*(255-a)+127)/255);pixels[i+1]=(byte)((pixels[i+1]*a+g*(255-a)+127)/255);pixels[i+2]=(byte)((pixels[i+2]*a+r*(255-a)+127)/255);pixels[i+3]=255;}
+        return frame with{Bgra=pixels};
+    }
 }

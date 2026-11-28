@@ -7,7 +7,7 @@ Texture2D Noise : register(t3);
 SamplerState LinearClamp : register(s0);
 SamplerState LinearWrap : register(s1);
 cbuffer Params : register(b0) {
-    float4 sizeTime; // width, height, seconds, unused
+    float4 sizeTime; // width, height, seconds, preserve processed source alpha
     float4 transform; // mirror, quarter turns, zoom, cropX
     float4 back; // mode, blur, softness, valid mask
     float4 color;
@@ -48,9 +48,9 @@ float2 glitchUv(float2 uv,float layer){
     return uv;
 }
 float4 rawLayer(float2 uv,float layer){
-    float2 p=sourceUv(uv);float4 src=Source.Sample(LinearClamp,p);src.a=1;
+    float2 p=sourceUv(uv);float4 src=Source.Sample(LinearClamp,p);src.a=sizeTime.w>.5?src.a:1;
     float a=alphaAt(uv);float4 bg=0;
-    if(layer==1)return float4(src.rgb*a,a);
+    if(layer==1)return float4(src.rgb*a*src.a,a*src.a);
     if(back.x<.5)bg=src;
     else if(back.x>1.5 && back.x<2.5){
         float2 d=back.y/misc.yz;

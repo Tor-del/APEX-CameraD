@@ -42,7 +42,7 @@ public sealed partial class GpuRenderer : IDisposable
     void SetMask(MaskFrame m){if(mw!=m.Width||mh!=m.Height){maskView?.Dispose();mask?.Dispose();mw=m.Width;mh=m.Height;mask=Texture(mw,mh,Format.R32_Float,BindFlags.ShaderResource);maskView=device.CreateShaderResourceView(mask);}context.UpdateSubresource(m.Values,mask!,0,(uint)(mw*4));}
     public void SetBackground(int w,int h,byte[] data){if(w!=bw||h!=bh){backgroundView?.Dispose();background?.Dispose();bw=w;bh=h;background=Texture(w,h,Format.B8G8R8A8_UNorm_SRgb,BindFlags.ShaderResource);backgroundView=device.CreateShaderResourceView(background);}context.UpdateSubresource(data,background!,0,(uint)(w*4));}
     public void Trigger()=>Interlocked.Exchange(ref pendingTrigger,1);
-    public unsafe OutputFrame Render(RawFrame f,MaskFrame? m,Settings settings,IReadOnlyList<OverlayLayer>? overlays=null)
+    public unsafe OutputFrame Render(RawFrame f,MaskFrame? m,Settings settings,IReadOnlyList<OverlayLayer>? overlays=null,FrameTransition? transition=null)
     {
         var w=settings.Image.Rotation is 90 or 270?f.Height:f.Width;var h=settings.Image.Rotation is 90 or 270?f.Width:f.Height;
         // Source dimensions can differ from output after quarter rotation.
@@ -63,7 +63,7 @@ public sealed partial class GpuRenderer : IDisposable
         // HEX/UI values are sRGB, while layer compositing and the render target operate in linear RGB.
         float Linear(int offset){var s=Convert.ToInt32(settings.Background.Color.Substring(offset,2),16)/255f;return s<=.04045f?s/12.92f:MathF.Pow((s+.055f)/1.055f,2.4f);}
         var color=new Vector4(Linear(1),Linear(3),Linear(5),1);
-        var p=new Params {SizeTime=new(w,h,(float)(now/1000),0),Transform=new(settings.Image.Mirror?1:0,settings.Image.Rotation/90,settings.Image.Zoom,settings.Image.CropX),Back=new(mode,settings.Background.Blur,settings.Background.Softness,maskValid?1:0),Color=color,
+        var p=new Params {SizeTime=new(w,h,(float)(now/1000),triggerPass?1:0),Transform=new(settings.Image.Mirror?1:0,settings.Image.Rotation/90,settings.Image.Zoom,settings.Image.CropX),Back=new(mode,settings.Background.Blur,settings.Background.Softness,maskValid?1:0),Color=color,
             Ca=new(ca?.OffsetX??0,ca?.OffsetY??0,ca?.Radial==true?1:0,(ca?.Modulation??15)/100),Fx=new((ca?.Intensity??0)/100,(s?.Density??125)/100,(s?.Intensity??0)/100,(s?.Speed??0)/100),
             Glitch=new(active?1:0,(g?.Columns??5)/100,Random.Shared.NextSingle(),strength),Seeds=new((Random.Shared.NextSingle()*2-1)*strength,(Random.Shared.NextSingle()*2-1)*strength,Random.Shared.NextSingle(),Random.Shared.NextSingle()),
             Target=new(Scope(ca),Scope(g),Scope(s),settings.Image.CropY),Misc=new(g?.ColorShift??0,f.Width,f.Height,(tone?.Hue??0)/360),Tone=new(tone?.Gamma??1,(tone?.Contrast??0)/100,(tone?.Brightness??0)/100,tone==null?-1:Scope(tone)),MonoSepia=new((mono?.Intensity??0)/100,Scope(mono),(sepia?.Intensity??0)/100,Scope(sepia)),ColorKey=new(Convert.ToInt32((select?.KeyColor??"#FF0000").Substring(1,2),16)/255f,Convert.ToInt32((select?.KeyColor??"#FF0000").Substring(3,2),16)/255f,Convert.ToInt32((select?.KeyColor??"#FF0000").Substring(5,2),16)/255f,(select?.MinSaturation??25)/100),Selection=new((select?.Intensity??0)/100,Scope(select),(select?.ColorTolerance??10)/360,(select?.ColorSoftness??5)/360),Vignette=new((vignette?.Intensity??0)/100,Scope(vignette),vignette?.VignetteRadius??.5f,vignette?.VignetteSoftness??.8f),Matte=new((matte?.BarHeight??0)/100,gradeMask,0,0),Grain=new((grain?.Intensity??0)/100,Scope(grain),grain?.GrainSize??1,MathF.Floor(animationTime*(grain?.GrainEvolution??24))%4096),Poster=new((poster?.Intensity??0)/100,Scope(poster),poster?.ColorLevels??6,0),Pixel=new(pixelate==null?0:1,Scope(pixelate),pixelate?.PixelSize??12,0),GrainMotion=new((grain?.GrainSpeed??0)*MathF.Cos((grain?.GrainDirection??0)*MathF.PI/180),(grain?.GrainSpeed??0)*MathF.Sin((grain?.GrainDirection??0)*MathF.PI/180),animationTime%4096,0)};
@@ -73,10 +73,10 @@ public sealed partial class GpuRenderer : IDisposable
         context.PSSetSampler(0,sampler);context.PSSetSampler(1,wrap);context.OMSetRenderTargets(target!);context.RSSetViewport(0,0,w,h);context.Draw(3,0);
         DrawStylization(settings,maskValid,(matte?.BarHeight??0)/100,animationTime);
         DrawAura(settings,maskValid,(matte?.BarHeight??0)/100);
-        context.CopyResource(readback!,DrawClipping(settings,DrawOverlays(overlays,(matte?.BarHeight??0)/100)));var mapped=context.Map(readback!,0,MapMode.Read);
+        context.CopyResource(readback!,DrawFinalEffects(settings,DrawClipping(settings,DrawOverlays(overlays,(matte?.BarHeight??0)/100)),transition,maskValid,f.CapturedMs));var mapped=context.Map(readback!,0,MapMode.Read);
         var result=new byte[w*h*4];try{fixed(byte* dst=result)for(int y=0;y<h;y++)Buffer.MemoryCopy((byte*)mapped.DataPointer+y*mapped.RowPitch,dst+y*w*4,w*4,w*4);}finally{context.Unmap(readback!,0);}
         return new(f.Number,f.CapturedMs,w,h,result);
     }
     static double Between(int a,int b)=>a+Random.Shared.NextDouble()*(b-a);
-    public void Dispose(){context.ClearState();DisposeAura();DisposeClipping();DisposeStylization();DisposeOverlays();sourceView?.Dispose();maskView?.Dispose();noiseView?.Dispose();backgroundView?.Dispose();target?.Dispose();source?.Dispose();output?.Dispose();readback?.Dispose();mask?.Dispose();noise?.Dispose();background?.Dispose();constants.Dispose();sampler.Dispose();wrap.Dispose();vertex.Dispose();pixel.Dispose();context.Dispose();device.Dispose();}
+    public void Dispose(){context.ClearState();DisposeAura();DisposeClipping();DisposeStylization();DisposeParticles();DisposeOutputGeometry();DisposeOverlays();sourceView?.Dispose();maskView?.Dispose();noiseView?.Dispose();backgroundView?.Dispose();target?.Dispose();source?.Dispose();output?.Dispose();readback?.Dispose();mask?.Dispose();noise?.Dispose();background?.Dispose();constants.Dispose();sampler.Dispose();wrap.Dispose();vertex.Dispose();pixel.Dispose();context.Dispose();device.Dispose();}
 }

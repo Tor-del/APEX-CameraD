@@ -35,6 +35,11 @@ const context = vm.createContext({ document: { querySelector: name => elements[n
   await context.poll();
   assert.equal(elements.canvas.style.display, 'none');
   assert.equal(elements['#away'].style.background, '#123456');
+  state.composited = true;
+  await context.poll();
+  assert.equal(elements.canvas.style.display, 'block', 'shared native replacement stays on the PNG canvas');
+  assert.equal(elements['#away'].style.display, 'none', 'OBS must not cover native particle transitions');
+  state.composited = false;
   state.mode = 'image'; state.hasMedia = true;
   await context.poll();
   assert.equal(elements.img.style.display, 'block');

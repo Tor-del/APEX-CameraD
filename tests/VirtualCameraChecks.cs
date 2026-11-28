@@ -24,6 +24,6 @@ static class VirtualCameraChecks
             }
         }Check(!File.Exists(path),"closing the virtual-camera channel removes its temporary file");
         NativeLibrary.Free(native);
-        await using var pipeline=new VideoPipeline(new(){Obs=new(AwayEnabled:true)},ci);await using var server=new LocalServer(pipeline,new SettingsStore(Path.Combine(root,"idle-obs")),17484);await server.Start();pipeline.OutputsChanged();await Task.Delay(100);Check(pipeline.Tracking.Segmentation.State=="disabled"&&pipeline.LatestPng==null,"OBS-only segmentation and PNG output remain idle without an OBS client");
+        await using var pipeline=new VideoPipeline(new(){Obs=new(AwayEnabled:true)},ci);await using var server=new LocalServer(pipeline,new SettingsStore(Path.Combine(root,"idle-obs")),17484);await server.Start();pipeline.NeedsPreview=()=>false;pipeline.OutputsChanged();await Task.Delay(100);Check(pipeline.Tracking.Segmentation.State=="disabled"&&pipeline.LatestPng==null,"presence segmentation and PNG output remain idle without any consumer");pipeline.NativeOutputRate=()=>30;pipeline.OutputsChanged();for(int i=0;i<100&&pipeline.Tracking.Segmentation.State=="disabled";i++)await Task.Delay(50);Check(pipeline.Tracking.Segmentation.State!="disabled","presence segmentation remains enabled for a virtual camera consumer without OBS");
     }
 }

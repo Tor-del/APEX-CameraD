@@ -9,6 +9,9 @@ public sealed record CameraOptions(string DeviceId = "", int Width = 1280, int H
 public sealed record ImageOptions(bool Mirror = false, int Rotation = 0, float Zoom = 1, float CropX = 0, float CropY = 0);
 public sealed record EffectOptions
 {
+    public float CropLeft {get;init;}public float CropRight {get;init;}public float CropTop {get;init;}public float CropBottom {get;init;}public bool CropResize {get;init;}
+    public float TransformScaleX {get;init;}=100;public float TransformScaleY {get;init;}=100;public float TransformX {get;init;}public float TransformY {get;init;}public float TransformRotation {get;init;}public bool TransformFlipX {get;init;}public bool TransformFlipY {get;init;}
+    public int ParticleDuration {get;init;}=1400;public float ParticleSize {get;init;}=6;public float ParticleTravel {get;init;}=180;
     public string Id { get; init; } = "chromatic";
     public bool Enabled { get; init; } = true;
     public string Target { get; init; } = "frame";
@@ -33,8 +36,14 @@ public sealed record EffectOptions
     public float CartoonRadius {get;init;}=3;public float CartoonSmoothness {get;init;}=65;
     public string KeyColor {get;init;}="#FF0000";public float ColorTolerance {get;init;}=10;public float ColorSoftness {get;init;}=5;public float MinSaturation {get;init;}=25;
     public static EffectOptions Create(string id) => new() { Id = id, Target=id=="aura"?"person":"frame", Intensity = id == "scanlines" ? 25 : id=="vignette"?60:id=="aura"?70:id=="film_grain"?15:100 };
-    public EffectOptions Normalize() => this with {
-        Target = Id=="aura"?"person":Id is not("letterbox" or "mask")&&Target is "person" or "background" ? Target : "frame",
+    public EffectOptions Normalize() {
+        float left=Clamp(CropLeft,0,99),right=Clamp(CropRight,0,99),top=Clamp(CropTop,0,99),bottom=Clamp(CropBottom,0,99);
+        float horizontal=Math.Max(1,(left+right)/99),vertical=Math.Max(1,(top+bottom)/99);
+        return this with {
+        CropLeft=left/horizontal,CropRight=right/horizontal,CropTop=top/vertical,CropBottom=bottom/vertical,
+        TransformScaleX=Clamp(TransformScaleX,10,400),TransformScaleY=Clamp(TransformScaleY,10,400),TransformX=Clamp(TransformX,-100,100),TransformY=Clamp(TransformY,-100,100),TransformRotation=Clamp(TransformRotation,-180,180),
+        ParticleDuration=Math.Clamp(ParticleDuration,200,10000),ParticleSize=Clamp(ParticleSize,2,32),ParticleTravel=Clamp(ParticleTravel,20,600),
+        Target = Id=="aura"?"person":Id is not("letterbox" or "mask" or "crop" or "transform")&&Target is "person" or "background" ? Target : "frame",
         MaskShape=MaskShape is "square" or "rounded" or "star" or "image"?MaskShape:"circle",MaskImage=MaskImage??"",MaskChannel=MaskChannel is "alpha" or "brightness"?MaskChannel:"auto",MaskScale=Clamp(MaskScale,.05f,2),MaskX=Clamp(MaskX,-1,1),MaskY=Clamp(MaskY,-1,1),MaskRotation=Clamp(MaskRotation,-180,180),MaskFeather=Clamp(MaskFeather,0,40),GrainSize=Clamp(GrainSize,1,8),GrainSpeed=Clamp(GrainSpeed,0,300),GrainDirection=Clamp(GrainDirection,0,360),GrainEvolution=Clamp(GrainEvolution,0,60),VhsShift=Clamp(VhsShift,0,80),VhsBandHeight=Clamp(VhsBandHeight,1,40),VhsSpeed=Clamp(VhsSpeed,0,5),ColorLevels=Math.Clamp(ColorLevels,2,32),PixelSize=Math.Clamp(PixelSize,2,100),
         Hue=Clamp(Hue,-180,180),
         AuraColor=System.Text.RegularExpressions.Regex.IsMatch(AuraColor??"","^#[0-9a-fA-F]{6}$")?AuraColor!:"#66AAFF",AuraRadius=Clamp(AuraRadius,1,160),AuraPulseSpeed=Clamp(AuraPulseSpeed,0,4),AuraPulseAmount=Clamp(AuraPulseAmount,0,100),OutlineWidth=Clamp(OutlineWidth,.5f,32),OutlineSensitivity=Clamp(OutlineSensitivity,0,100),OutlineSoftness=Clamp(OutlineSoftness,1,100),OutlineColor=System.Text.RegularExpressions.Regex.IsMatch(OutlineColor??"","^#[0-9a-fA-F]{6}$")?OutlineColor!:"#161616",CartoonRadius=Clamp(CartoonRadius,1,8),CartoonSmoothness=Clamp(CartoonSmoothness,0,100),
@@ -45,6 +54,7 @@ public sealed record EffectOptions
         MinInterval=Step(Math.Min(MinInterval,MaxInterval),100,20000,100),MaxInterval=Step(Math.Max(MinInterval,MaxInterval),100,20000,100),
         NoiseSize=Step(NoiseSize,16,256,16), Density=Clamp(Density,5,400),Speed=Clamp(Speed,-200,200),Trigger=Trigger=="manual"?"manual":"random"
     };
+    }
     public static float Clamp(float x,float min,float max)=>float.IsFinite(x)?Math.Clamp(x,min,max):min;
     static int Step(int x,int min,int max,int step)=>(int)Math.Round(Math.Clamp(x,min,max)/(double)step)*step;
 }
@@ -60,7 +70,9 @@ public sealed record ModelOptions([property:JsonIgnore] bool Segmentation=false,
 public sealed record UiOptions(string Theme="system",string Language="ru",bool CloseToTray=false,bool Animations=true,bool ShowSkeleton=false,bool ShowFaceLandmarks=true,bool ShowHandLandmarks=true,bool StartMinimized=false,bool StartWithWindows=false,bool ConfirmExit=true,string SkippedRelease="",bool VirtualCameraEnabled=false,bool CaptureWasRunning=false);
 public sealed record Settings
 {
+    // Away fields retain their serialized location for compatibility with existing presets.
     public ObsOptions Obs {get;init;}=new();
+    public VirtualOutputOptions VirtualOutput {get;init;}=new();
     public MediaAttachment[] Attachments {get;init;}=[];
     public RecognitionRule[] RecognitionRules {get;init;}=RecognitionCatalog.Defaults();
     [JsonIgnore] public bool NeedsSegmentation=>Obs.AwayEnabled||Background.Mode!="original"||Effects.Any(e=>e.Enabled&&e.Target is "person" or "background");
@@ -76,9 +88,9 @@ public sealed record Settings
             Image=i with {Rotation=i.Rotation is 90 or 180 or 270?i.Rotation:0,Zoom=EffectOptions.Clamp(i.Zoom,1,4),CropX=EffectOptions.Clamp(i.CropX,-1,1),CropY=EffectOptions.Clamp(i.CropY,-1,1)},
             Effects=(Effects??[]).Where(e=>e!=null && EffectCatalog.IsSupported(e.Id)).DistinctBy(e=>e.Id).Select(e=>e.Normalize()).ToArray(),
             Background=b with {Mode=b.Mode is "transparent" or "blur" or "color" or "image" or "video"?b.Mode:"original",Color=System.Text.RegularExpressions.Regex.IsMatch(b.Color??"","^#[0-9a-fA-F]{6}$")?b.Color!:"#253148",Media=b.Media??"",Blur=EffectOptions.Clamp(b.Blur,0,40),Softness=EffectOptions.Clamp(b.Softness,.01f,.5f),Smoothing=EffectOptions.Clamp(b.Smoothing,0,.95f),MaxMaskAge=Math.Clamp(b.MaxMaskAge,50,1000)},
-            Obs=(Obs??new()).Normalize(),Attachments=(Attachments??[]).Where(a=>a!=null&&a.Module is "face" or "hands" or "pose").Select(a=>a.Normalize()).DistinctBy(a=>a.Id).ToArray(),
+            VirtualOutput=(VirtualOutput??new()).Normalize(),Obs=(Obs??new()).Normalize(),Attachments=(Attachments??[]).Where(a=>a!=null&&a.Module is "face" or "hands" or "pose").Select(a=>a.Normalize()).DistinctBy(a=>a.Id).ToArray(),
             RecognitionRules=RecognitionCatalog.Normalize(RecognitionRules),
-            Models=m with {Segmentation=Obs?.AwayEnabled==true||b.Mode is "transparent" or "blur" or "color" or "image" or "video"||(Effects??[]).Any(e=>e!=null&&e.Enabled&&EffectCatalog.IsSupported(e.Id)&&e.Id!="letterbox"&&e.Target is "person" or "background"),FaceProcessing=m.Processing("face").Normalize(),HandsProcessing=m.Processing("hands").Normalize(),PoseProcessing=m.Processing("pose").Normalize(),FaceSmoothing=EffectOptions.Clamp(m.FaceSmoothing,0,.9f)},
+            Models=m with {Segmentation=Obs?.AwayEnabled==true||b.Mode is "transparent" or "blur" or "color" or "image" or "video"||(Effects??[]).Any(e=>e!=null&&e.Enabled&&EffectCatalog.IsSupported(e.Id)&&e.Id is not("letterbox" or "mask" or "crop" or "transform")&&e.Target is "person" or "background"),FaceProcessing=m.Processing("face").Normalize(),HandsProcessing=m.Processing("hands").Normalize(),PoseProcessing=m.Processing("pose").Normalize(),FaceSmoothing=EffectOptions.Clamp(m.FaceSmoothing,0,.9f)},
             Ui=u with {Theme=u.Theme is "light" or "dark"?u.Theme:"system",Language=u.Language=="en"?"en":"ru"},
             OutputFps=Math.Clamp(OutputFps,1,60)};
     }
