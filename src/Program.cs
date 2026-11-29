@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -8,6 +9,22 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--enable-startup")
+        {
+            try
+            {
+                var store = new SettingsStore();
+                store.InitializeFirstRun(InitialLanguage.ReadInstallation(AppContext.BaseDirectory));
+                StartupRegistration.EnableForInstallation(store);
+            }
+            catch (Exception exception)
+            {
+                System.Windows.MessageBox.Show(exception.Message, "APEX CameraD");
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
+
         if (args.Length == 1 && args[0] == "--setup-vcam")
         {
             try
@@ -84,19 +101,36 @@ internal static class Program
             e.Handled = true;
         };
         Window? splash = null;
+        var splashTime = new Stopwatch();
         try
         {
             var store = smoke ? new SettingsStore(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[1]))!, "ui-smoke-data")) : new SettingsStore();
             if (!smoke)
                 store.InitializeFirstRun(InitialLanguage.ReadInstallation(AppContext.BaseDirectory));
             if (!smoke && !store.Load().Ui.StartMinimized && !args.Contains("--startup"))
-                splash = StartupBrand.Show(store.Load().Ui.Animations);
-            var window = new MainWindow(store, smoke ? 17482 : 17381, smoke, recording ? GuideCaptureBackend.Create(args[2]) : null, startMinimized: args.Contains("--startup"));
-            app.MainWindow = window;
-            window.ContentRendered += (_, _) =>
             {
-                splash?.Close();
+                splash = StartupBrand.Show(store.Load().Ui.Animations);
+                splashTime.Start();
+            }
+            var window = new MainWindow(store, smoke ? 17482 : 17381, smoke, recording ? GuideCaptureBackend.Create(args[2]) : null, startMinimized: args.Contains("--startup"));
+            var startupReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            window.StartupReady = splash == null ? Task.CompletedTask : startupReady.Task;
+            app.MainWindow = window;
+            window.ContentRendered += async (_, _) =>
+            {
+                var currentSplash = splash;
                 splash = null;
+                if (currentSplash == null)
+                    return;
+                try
+                {
+                    currentSplash.Owner = window;
+                    await StartupBrand.CloseWhenReady(currentSplash, splashTime.Elapsed);
+                }
+                finally
+                {
+                    startupReady.TrySetResult();
+                }
             };
             if (smoke)
                 window.Loaded += async (_, _) =>

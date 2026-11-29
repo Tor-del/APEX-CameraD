@@ -13,7 +13,7 @@ public sealed partial class MainWindow
 
     void ShowWelcomeIfNeeded()
     {
-        if (smokeMode || closing || welcomeScheduled || store.WelcomeSeen || !IsVisible || WindowState == WindowState.Minimized)
+        if (smokeMode || closing || !StartupReady.IsCompletedSuccessfully || welcomeScheduled || store.WelcomeSeen || !IsVisible || WindowState == WindowState.Minimized)
             return;
         welcomeScheduled = true;
         ShowGuide(true);

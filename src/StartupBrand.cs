@@ -9,6 +9,17 @@ namespace ApexCamera;
 
 public static class StartupBrand
 {
+    public static readonly TimeSpan MinimumDisplayTime = TimeSpan.FromSeconds(2);
+
+    public static async Task CloseWhenReady(Window window, TimeSpan visibleFor)
+    {
+        var remaining = MinimumDisplayTime - visibleFor;
+        if (remaining > TimeSpan.Zero)
+            await Task.Delay(remaining);
+        if (window.IsVisible)
+            window.Close();
+    }
+
     public static Window Show(bool animate = true)
     {
         bool contrast = SystemParameters.HighContrast;

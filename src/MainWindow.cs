@@ -55,6 +55,8 @@ public sealed partial class MainWindow : Window
 
     readonly bool smokeMode;
 
+    internal Task StartupReady { get; set; } = Task.CompletedTask;
+
     public MainWindow(
         SettingsStore? settingsStore = null,
         int port = 17381,
@@ -219,6 +221,9 @@ public sealed partial class MainWindow : Window
         ContentRendered += (_, _) => Dispatcher.BeginInvoke(
             async () =>
             {
+                await StartupReady;
+                if (closing)
+                    return;
                 ShowWelcomeIfNeeded();
                 if (!smokeMode && !closing)
                     await CheckUpdates(false);

@@ -11,7 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>APEX CameraD</AssemblyName>
     <RootNamespace>ApexCamera</RootNamespace>
-    <Version>1.3.19</Version>
+    <Version>1.3.20</Version>
     <PlatformTarget>x64</PlatformTarget>
     <NuGetAudit>false</NuGetAudit>
     <StartupObject>ApexCamera.Program</StartupObject>

@@ -46,5 +46,48 @@ static class FirstRunChecks
             InitialLanguage.ReadInstallation(path) == "en" && InitialLanguage.ReadInstallation(Path.Combine(path, "missing")) == "",
             "installation hint is optional and whitespace-safe"
         );
+
+        var startupPath = Path.Combine(root, "installer-startup");
+        var startupStore = new SettingsStore(startupPath);
+        startupStore.InitializeFirstRun("en", new("ru-RU"));
+        var existing = startupStore.Load() with
+        {
+            Background = new(Mode: "blur", Blur: 24)
+        };
+        var preset = startupStore.CreatePreset("Existing preset", existing);
+        startupStore.SelectPreset(preset);
+        startupStore.Save(existing);
+        bool? registered = null;
+        StartupRegistration.EnableForInstallation(startupStore, enabled => registered = enabled);
+        var persisted = new SettingsStore(startupPath).Load();
+        Check(
+            registered == true && persisted.Ui.StartWithWindows && persisted.Ui.Language == "en" && persisted.Background == existing.Background,
+            "installer startup selection persists for the next launch without replacing other settings"
+        );
+        Check(
+            startupStore.ActivePresetId == preset && !startupStore.ReadPreset(preset).Ui.StartWithWindows,
+            "installer startup selection remains global and preserves the active preset"
+        );
+
+        startupStore.Save(persisted with
+        {
+            Ui = persisted.Ui with
+            {
+                StartWithWindows = false
+            }
+        });
+        bool registrationFailed = false;
+        try
+        {
+            StartupRegistration.EnableForInstallation(startupStore, _ => throw new IOException("Synthetic registry failure"));
+        }
+        catch (IOException)
+        {
+            registrationFailed = true;
+        }
+        Check(
+            registrationFailed && !startupStore.Load().Ui.StartWithWindows,
+            "failed installer startup registration does not persist an enabled preference"
+        );
     }
 }

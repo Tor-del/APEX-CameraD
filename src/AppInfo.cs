@@ -19,6 +19,19 @@ public static class AppInfo
 
 public static class StartupRegistration
 {
+    public static void EnableForInstallation(SettingsStore store, Action<bool>? updateRegistration = null)
+    {
+        var settings = store.Load();
+        (updateRegistration ?? Set)(true);
+        store.Save(settings with
+        {
+            Ui = settings.Ui with
+            {
+                StartWithWindows = true
+            }
+        });
+    }
+
     public static string Command(string executable, string? assembly = null) => "\"" + executable + "\"" + (assembly == null ? "" : " \"" + assembly + "\"") + " --startup";
 
     public static void Set(bool enabled)

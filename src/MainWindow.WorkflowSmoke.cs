@@ -45,6 +45,7 @@ public sealed partial class MainWindow
         }
 
         var splash = StartupBrand.Show();
+        var splashTime = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             await capture(splash, "startup-splash");
@@ -52,6 +53,12 @@ public sealed partial class MainWindow
                 throw new InvalidOperationException("Startup splash corners are not clipped");
             if (!SystemParameters.HighContrast && Elements(splash).OfType<Border>().Single(b => b.Name == "SplashCard").Effect is not System.Windows.Media.Effects.DropShadowEffect)
                 throw new InvalidOperationException("Startup splash has no window shadow");
+            var closeSplash = StartupBrand.CloseWhenReady(splash, splashTime.Elapsed);
+            bool dispatcherResponsive = false;
+            await Dispatcher.InvokeAsync(() => dispatcherResponsive = true, DispatcherPriority.Background);
+            await closeSplash;
+            if (!dispatcherResponsive || splashTime.Elapsed < StartupBrand.MinimumDisplayTime || splash.IsVisible)
+                throw new InvalidOperationException("Startup splash must remain for two seconds without blocking the dispatcher");
         }
         finally
         {

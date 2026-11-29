@@ -37,6 +37,8 @@ The installer selects **Install virtual camera** by default. On Windows 11 it re
 
 Run with `--startup` to launch directly into the tray without the splash screen. **Start with Windows** registers this command automatically and leaves ordinary startup preferences unchanged.
 
+Setup offers **Add to Windows startup**, unchecked by default. Selecting it enables the same setting in the application. Ordinary visible launches show the splash for at least two seconds without blocking the interface; the welcome guide and update check wait until it closes.
+
 The main Camera page keeps only enable and Edit controls for Framing and Source crop. Their dialogs contain a handle-based preview, a row of exact numeric inputs, Reset and separated Cancel/Apply actions. Source crop has four pixel margins and output size; framing has zoom, position, mirror and rotation. Numeric editing also works with capture stopped. Reset affects only the draft until Apply. Optional labeled standard-size outlines support Magnetic resizing. Magnetic is off by default and only snaps corner resizing; moving the region is always free. Snapping is disabled while the outlines are hidden. Guides never appear in video output.
 
 ## Effects and media

@@ -1,13 +1,9 @@
-# APEX CameraD 1.3.19
+# APEX CameraD 1.3.20
 
-This maintenance release improves source-code readability and organization while preserving application behavior and external contracts.
+- Setup now offers **Add to Windows startup**, unchecked by default, with English and Russian labels. Selecting it enables the application's existing startup setting and registers the tray-only `--startup` command. Other settings and the active preset are preserved.
+- The splash screen remains visible for at least two seconds during ordinary visible launches. Waiting is asynchronous, so the interface stays responsive; the welcome guide and automatic update check wait until the splash closes. Startup into the tray continues to skip the splash.
 
-- Apply consistent C# and project-file formatting, expand compressed blocks and long calls, and add shared EditorConfig rules.
-- Separate effect options, JSON serialization and settings storage into focused files.
-- Split settings normalization into smaller methods while preserving defaults, validation order and preset compatibility.
-- Clarify names in source cropping, camera-mode selection, frame cadence and capture retries.
-
-Validation: Release build without warnings, the same 473 functional checks before and after refactoring, OBS page tests and isolated UI smoke. An additional 1,003 baseline/current settings comparisons match. Normalized Release IL is unchanged for 72 methods in the renamed code paths; public signatures remain unchanged. The local installer was tested manually before publication. Physical-camera and end-to-end OBS performance were not benchmarked as part of the refactoring.
+Validation: Release build without warnings, 476 functional checks, OBS page tests, isolated UI smoke including the two-second splash check, and successful local installer compilation. The local installer was tested manually before publication. Automated autostart checks substitute registry calls; actual Windows login startup remains a manual acceptance check.
 
 Choose the x64 Setup installer or extract the entire Portable ZIP. The .NET runtime and recognition models are included. SHA-256 checksums and demonstration videos are attached.
 
