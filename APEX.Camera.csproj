@@ -11,7 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>APEX CameraD</AssemblyName>
     <RootNamespace>ApexCamera</RootNamespace>
-    <Version>1.3.20</Version>
+    <Version>1.3.21</Version>
     <PlatformTarget>x64</PlatformTarget>
     <NuGetAudit>false</NuGetAudit>
     <StartupObject>ApexCamera.Program</StartupObject>
@@ -26,9 +26,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" />
-    <Compile Remove="tests/**;vendor/**;renderer/**" />
+    <Compile Remove="tests/**;vendor/**;renderer/**;benchmarks/**;artifacts/**" />
     <Resource Include="Assets/app-icon.png" />
     <Content Include="native/VirtualCamera/build/Release/APEXCameraD.VirtualCamera.dll" Link="Native/APEXCameraD.VirtualCamera.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('native/VirtualCamera/build/Release/APEXCameraD.VirtualCamera.dll')" />
-    <Content Include="Shaders/**;Web/**;models/**;docs/**;licenses/**;examples/**;Assets/**;README.md;README.ru.md" Exclude="docs/media/*.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Shaders/**;Web/**;models/**;docs/**;licenses/**;examples/**;Assets/**;README.md;README.ru.md;CHANGELOG.md" Exclude="docs/media/*.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

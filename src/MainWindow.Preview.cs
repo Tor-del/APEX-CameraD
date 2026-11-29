@@ -1,7 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace ApexCamera;
@@ -9,6 +7,7 @@ namespace ApexCamera;
 public sealed partial class MainWindow
 {
     volatile bool previewNeeded = true;
+    readonly PreviewBitmap previewBitmap = new();
 
     void UpdatePreviewDemand()
     {
@@ -198,9 +197,7 @@ public sealed partial class MainWindow
                     if (f == null || pipeline.CameraState != "running" || f.Number == lastPreview)
                         return;
                     lastPreview = f.Number;
-                    var bitmap = BitmapSource.Create(f.Width, f.Height, 96, 96, PixelFormats.Bgra32, null, f.Bgra, f.Width * 4);
-                    bitmap.Freeze();
-                    preview.Frame = bitmap;
+                    preview.Frame = previewBitmap.Update(f);
                     if (virtualPreview != null)
                     {
                         virtualPreviewPixels = null;

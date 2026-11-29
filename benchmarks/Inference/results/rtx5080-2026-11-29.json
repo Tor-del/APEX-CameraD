@@ -1,0 +1,1640 @@
+{
+  "SchemaVersion": 1,
+  "Environment": {
+    "CollectedUtc": "2026-11-29T22:41:15.7429158+02:00",
+    "Cpu": "AMD64 Family 25 Model 33 Stepping 0, AuthenticAMD",
+    "CudaBin": [
+      "C:/Users/APEX/AppData/Local/uv/cache/archive-v0/mYu4iGfsxFmhgbQnFeEUi/torch/lib"
+    ],
+    "SampleCount": 150,
+    "WarmupCount": 30,
+    "Rounds": 4,
+    "Device": 0,
+    "Order": [
+      "round-1:CPU",
+      "round-1:DirectML",
+      "round-1:CUDA",
+      "round-1:CUDA-NHWC",
+      "round-2:DirectML",
+      "round-2:CUDA",
+      "round-2:CUDA-NHWC",
+      "round-2:CPU",
+      "round-3:CUDA",
+      "round-3:CUDA-NHWC",
+      "round-3:CPU",
+      "round-3:DirectML",
+      "round-4:CUDA-NHWC",
+      "round-4:CPU",
+      "round-4:DirectML",
+      "round-4:CUDA"
+    ],
+    "Note": "Providers run sequentially in separate processes; order rotates each round. Existing external CPU/GPU load is not controlled.",
+    "Nvidia": [
+      "name, driver_version, memory.total [MiB], pci.bus_id",
+      "NVIDIA GeForce RTX 5080, 621.24, 16303 MiB, 00000000:09:00.0"
+    ],
+    "NvidiaAtStart": [
+      "utilization.gpu [%], memory.used [MiB], power.draw [W]",
+      "16 %, 2493 MiB, 73.23 W"
+    ],
+    "CudaLibraries": [
+      {
+        "Name": "cublas64_12.dll",
+        "Version": "6,14,11,1291",
+        "Bytes": 102518272
+      },
+      {
+        "Name": "cublasLt64_12.dll",
+        "Version": "6,14,11,1291",
+        "Bytes": 668669952
+      },
+      {
+        "Name": "cudart64_12.dll",
+        "Version": "6,14,11,12090",
+        "Bytes": 583680
+      },
+      {
+        "Name": "cudnn_adv64_9.dll",
+        "Version": "9.10.2.21",
+        "Bytes": 282445872
+      },
+      {
+        "Name": "cudnn_cnn64_9.dll",
+        "Version": "9.10.2.21",
+        "Bytes": 4618272
+      },
+      {
+        "Name": "cudnn_engines_precompiled64_9.dll",
+        "Version": "9.10.2.21",
+        "Bytes": 513926688
+      },
+      {
+        "Name": "cudnn_engines_runtime_compiled64_9.dll",
+        "Version": "9.10.2.21",
+        "Bytes": 20201008
+      },
+      {
+        "Name": "cudnn_graph64_9.dll",
+        "Version": null,
+        "Bytes": 2420256
+      },
+      {
+        "Name": "cudnn_heuristic64_9.dll",
+        "Version": null,
+        "Bytes": 56823328
+      },
+      {
+        "Name": "cudnn_ops64_9.dll",
+        "Version": "9.10.2.21",
+        "Bytes": 126508576
+      },
+      {
+        "Name": "cudnn64_9.dll",
+        "Version": "9.10.2.21",
+        "Bytes": 266288
+      },
+      {
+        "Name": "cufft64_11.dll",
+        "Version": "6,14,11,1141",
+        "Bytes": 287136768
+      },
+      {
+        "Name": "cufftw64_11.dll",
+        "Version": "6,14,11,1141",
+        "Bytes": 163328
+      },
+      {
+        "Name": "nvrtc-builtins64_129.dll",
+        "Version": null,
+        "Bytes": 7217664
+      },
+      {
+        "Name": "nvrtc64_120_0.alt.dll",
+        "Version": "6.14.11.9000",
+        "Bytes": 89899520
+      },
+      {
+        "Name": "nvrtc64_120_0.dll",
+        "Version": "6.14.11.9000",
+        "Bytes": 89832960
+      }
+    ],
+    "Failures": [],
+    "NvidiaAtEnd": [
+      "utilization.gpu [%], memory.used [MiB], power.draw [W]",
+      "2 %, 2226 MiB, 22.09 W"
+    ],
+    "CpuName": "AMD Ryzen 9 5900X 12-Core Processor",
+    "TestContext": "User reported unloading computer before this series. Four rounds of 150 samples per case/provider, 30 warmup calls. Background CPU/GPU load and clock state are not locked; inspect per-round medians."
+  },
+  "NativeOrtVersion": "1.24.4",
+  "AppSha256": "a9b1f03f22e19673e63f362a409b3803d524eb251c71edd6e373f178d8ea7404",
+  "DirectMlAdapter": {
+    "Description": "NVIDIA GeForce RTX 5080",
+    "VendorId": 4318,
+    "DeviceId": 11266,
+    "DedicatedVideoMemory": 16753098752
+  },
+  "Models": [
+    {
+      "Id": "segmentation",
+      "File": "segmentation.onnx",
+      "Sha256": "3241ac4ad8aa35bdaf33946776db29f7c283a413aa0b0dacb9483594b4531aad"
+    },
+    {
+      "Id": "face_detector",
+      "File": "face_detector.onnx",
+      "Sha256": "c0a93c2f5bbe0fafeb24c0ae3443f9f941f0e3e9019e0ac69453a2e638cb3242"
+    },
+    {
+      "Id": "face_landmarks",
+      "File": "face_landmarks_detector.onnx",
+      "Sha256": "3cdfb2d9d9b3cfea1420e399e4a580b020083f91440ca68d3682bd0f2626a2e3"
+    },
+    {
+      "Id": "palm_detector",
+      "File": "palm_detector.onnx",
+      "Sha256": "78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c"
+    },
+    {
+      "Id": "hand_landmarks",
+      "File": "hand_landmarks.onnx",
+      "Sha256": "db0898ae717b76b075d9bf563af315b29562e11f8df5027a1ef07b02bef6d81c"
+    },
+    {
+      "Id": "pose_rtmpose",
+      "File": "pose_rtmpose.onnx",
+      "Sha256": "5c0a4bf67953e6d2ac43ce15e77dc9d5d354ae18430a47d2c5963a7bc5683e3c"
+    }
+  ],
+  "Fixtures": [
+    {
+      "File": "astronaut.png",
+      "Sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5"
+    },
+    {
+      "File": "thumb_up.jpg",
+      "Sha256": "5d673c081ab13b8a1812269ff57047066f9c33c07db5f4178089e8cb3fdc0291"
+    },
+    {
+      "File": "right_hands.jpg",
+      "Sha256": "4b5134daa4cb60465535239535f9f74c2842aba3aa5fd30bf04ef5678f93d87f"
+    },
+    {
+      "File": "fist.jpg",
+      "Sha256": "43fa1cabf3f90d574accc9a56986e2ee48638ce59fc65af1846487f73bb2ef24"
+    },
+    {
+      "File": "victory.jpg",
+      "Sha256": "84cb8853e3df614e0cb5c93a25e3e2f38ea5e4f92fd428ee7d867ed3479d5764"
+    },
+    {
+      "File": "pointing_up.jpg",
+      "Sha256": "ecf8ca2611d08fa25948a4fc10710af9120e88243a54da6356bacea17ff3e36e"
+    },
+    {
+      "File": "pose.jpg",
+      "Sha256": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b"
+    }
+  ],
+  "Method": [
+    "Sequential batch=1, application preprocessing + inference + output decoding; fixture loading and model loading excluded from steady-state samples.",
+    "Same app session settings: ORT_SEQUENTIAL, two intra-op threads, memory patterns disabled, all graph optimizations. CUDA uses provider defaults.",
+    "No automatic provider fallback on initialization/execution failure. Internal CPU graph partitions are reported by a separate profiled run.",
+    "Repeated still fixtures, original resolution. Face temporal smoothing is inactive because CapturedMs stays fixed.",
+    "Segmentation reuses private application Input via a cached delegate; output decoding and temporal blend mirror Segment, excluding publication.",
+    "CPU percentage is process CPU time / wall time, where one fully occupied core = 100%; memory is process-wide at end of case, not peak or GPU VRAM.",
+    "Not camera-to-output latency: excludes capture, scheduling, render, OBS and virtual camera. No profiler is enabled during timed runs."
+  ],
+  "Errors": [],
+  "Results": [
+    {
+      "Case": "face/astronaut.png",
+      "Provider": "CPU",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 7.3622499999999995,
+      "P95Ms": 11.6035,
+      "MeanMs": 7.964370333333333,
+      "RoundMediansMs": [
+        7.9123,
+        6.93895,
+        7.475350000000001,
+        7.3145
+      ],
+      "MedianLoadMs": 46.56135,
+      "MedianFirstRunMs": 43.731700000000004,
+      "ManagedBytesPerFrame": 1075120.3733333333,
+      "ProcessCpuMsPerFrame": 23.333333333333336,
+      "ProcessCpuPercent": 308.5411005876409,
+      "PrivateBytesAfterCase": 63766528.0,
+      "Semantics": "present",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "face_detector",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 120
+          }
+        },
+        {
+          "Model": "face_landmarks",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 363
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "face/astronaut.png",
+      "Provider": "DirectML",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 4.772,
+      "P95Ms": 5.6284,
+      "MeanMs": 4.918470833333331,
+      "RoundMediansMs": [
+        4.559699999999999,
+        4.5212,
+        5.0832,
+        4.9584
+      ],
+      "MedianLoadMs": 682.0435,
+      "MedianFirstRunMs": 95.3954,
+      "ManagedBytesPerFrame": 1075167.52,
+      "ProcessCpuMsPerFrame": 4.791666666666667,
+      "ProcessCpuPercent": 96.70642259554879,
+      "PrivateBytesAfterCase": 409874432.0,
+      "Semantics": "present",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 1.7881393432617188E-07,
+        "Rms": 3.200826884933228E-08,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "face_detector",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        },
+        {
+          "Model": "face_landmarks",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 222
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "face/astronaut.png",
+      "Provider": "CUDA",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 8.07985,
+      "P95Ms": 13.7213,
+      "MeanMs": 9.109998333333326,
+      "RoundMediansMs": [
+        7.903499999999999,
+        7.87515,
+        8.05385,
+        11.414850000000001
+      ],
+      "MedianLoadMs": 224.3164,
+      "MedianFirstRunMs": 993.9937,
+      "ManagedBytesPerFrame": 1075055.52,
+      "ProcessCpuMsPerFrame": 8.802083333333332,
+      "ProcessCpuPercent": 107.93037774108515,
+      "PrivateBytesAfterCase": 1657960448.0,
+      "Semantics": "present",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 4.1961669921875E-05,
+        "Rms": 9.274415933599684E-06,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "face_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 95
+          }
+        },
+        {
+          "Model": "face_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 223
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "face/astronaut.png",
+      "Provider": "CUDA-NHWC",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 8.158999999999999,
+      "P95Ms": 13.0103,
+      "MeanMs": 9.320554999999997,
+      "RoundMediansMs": [
+        7.96175,
+        8.0649,
+        7.98865,
+        11.97425
+      ],
+      "MedianLoadMs": 233.3023,
+      "MedianFirstRunMs": 7042.25775,
+      "ManagedBytesPerFrame": 1075053.76,
+      "ProcessCpuMsPerFrame": 9.427083333333332,
+      "ProcessCpuPercent": 111.23654408717198,
+      "PrivateBytesAfterCase": 1951762432.0,
+      "Semantics": "present",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 5.167722702026367E-05,
+        "Rms": 5.7393903540312E-06,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "face_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 90
+          }
+        },
+        {
+          "Model": "face_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 225
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/fist.jpg",
+      "Provider": "CPU",
+      "Width": 358,
+      "Height": 354,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 10.2074,
+      "P95Ms": 14.0932,
+      "MeanMs": 11.005295833333326,
+      "RoundMediansMs": [
+        9.92725,
+        9.900400000000001,
+        13.2991,
+        10.42765
+      ],
+      "MedianLoadMs": 31.55245,
+      "MedianFirstRunMs": 13.47635,
+      "ManagedBytesPerFrame": 1207836.5333333334,
+      "ProcessCpuMsPerFrame": 31.197916666666664,
+      "ProcessCpuPercent": 298.98617393889424,
+      "PrivateBytesAfterCase": 62054400.0,
+      "Semantics": "right:fist",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 179
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 56
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/fist.jpg",
+      "Provider": "DirectML",
+      "Width": 358,
+      "Height": 354,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 3.0233,
+      "P95Ms": 3.6252,
+      "MeanMs": 3.020240166666665,
+      "RoundMediansMs": [
+        2.6458500000000003,
+        2.6313,
+        3.41615,
+        3.2205500000000002
+      ],
+      "MedianLoadMs": 682.5635,
+      "MedianFirstRunMs": 8.909600000000001,
+      "ManagedBytesPerFrame": 1207836.5333333334,
+      "ProcessCpuMsPerFrame": 2.447916666666667,
+      "ProcessCpuPercent": 76.73031834594325,
+      "PrivateBytesAfterCase": 495159296.0,
+      "Semantics": "right:fist",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 5.066394805908203E-07,
+        "Rms": 1.7511584935137325E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/fist.jpg",
+      "Provider": "CUDA",
+      "Width": 358,
+      "Height": 354,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.110200000000001,
+      "P95Ms": 10.4337,
+      "MeanMs": 7.086825666666656,
+      "RoundMediansMs": [
+        6.04795,
+        5.8365,
+        6.00475,
+        9.61025
+      ],
+      "MedianLoadMs": 35.68855,
+      "MedianFirstRunMs": 49.06445,
+      "ManagedBytesPerFrame": 1207836.5333333334,
+      "ProcessCpuMsPerFrame": 6.145833333333334,
+      "ProcessCpuPercent": 100.18329886513258,
+      "PrivateBytesAfterCase": 1721260032.0,
+      "Semantics": "right:fist",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.00026163458824157715,
+        "Rms": 8.182845477035517E-05,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 124
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 99
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/fist.jpg",
+      "Provider": "CUDA-NHWC",
+      "Width": 358,
+      "Height": 354,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.168200000000001,
+      "P95Ms": 8.8072,
+      "MeanMs": 6.500727833333328,
+      "RoundMediansMs": [
+        5.9436,
+        5.93075,
+        7.146050000000001,
+        6.2879000000000005
+      ],
+      "MedianLoadMs": 46.02295,
+      "MedianFirstRunMs": 4664.23515,
+      "ManagedBytesPerFrame": 1207836.5333333334,
+      "ProcessCpuMsPerFrame": 6.510416666666666,
+      "ProcessCpuPercent": 103.2979087674192,
+      "PrivateBytesAfterCase": 1937768448.0,
+      "Semantics": "right:fist",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.00038874149322509766,
+        "Rms": 0.00018015114440069708,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 123
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 98
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/pointing_up.jpg",
+      "Provider": "CPU",
+      "Width": 358,
+      "Height": 376,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 10.5076,
+      "P95Ms": 14.5878,
+      "MeanMs": 11.331877166666661,
+      "RoundMediansMs": [
+        10.11175,
+        10.07525,
+        13.27545,
+        11.37665
+      ],
+      "MedianLoadMs": 36.11405,
+      "MedianFirstRunMs": 13.8338,
+      "ManagedBytesPerFrame": 1207643.8933333333,
+      "ProcessCpuMsPerFrame": 32.708333333333336,
+      "ProcessCpuPercent": 299.6653059352824,
+      "PrivateBytesAfterCase": 63557632.0,
+      "Semantics": "right:unknown",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 179
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 56
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/pointing_up.jpg",
+      "Provider": "DirectML",
+      "Width": 358,
+      "Height": 376,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 3.2107,
+      "P95Ms": 3.8319,
+      "MeanMs": 3.1792204999999987,
+      "RoundMediansMs": [
+        2.7687,
+        2.8339499999999997,
+        3.5225999999999997,
+        3.50135
+      ],
+      "MedianLoadMs": 695.7971500000001,
+      "MedianFirstRunMs": 8.8843,
+      "ManagedBytesPerFrame": 1207960.8533333333,
+      "ProcessCpuMsPerFrame": 2.34375,
+      "ProcessCpuPercent": 72.54387580383059,
+      "PrivateBytesAfterCase": 497133568.0,
+      "Semantics": "right:unknown",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 4.470348358154297E-07,
+        "Rms": 1.3716570763016564E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/pointing_up.jpg",
+      "Provider": "CUDA",
+      "Width": 358,
+      "Height": 376,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.0233,
+      "P95Ms": 7.4185,
+      "MeanMs": 6.229940333333334,
+      "RoundMediansMs": [
+        5.98415,
+        5.88265,
+        6.04115,
+        6.35245
+      ],
+      "MedianLoadMs": 33.9599,
+      "MedianFirstRunMs": 47.65025,
+      "ManagedBytesPerFrame": 1207218.3466666667,
+      "ProcessCpuMsPerFrame": 6.145833333333333,
+      "ProcessCpuPercent": 100.35170174182139,
+      "PrivateBytesAfterCase": 1717544960.0,
+      "Semantics": "right:unknown",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0001169741153717041,
+        "Rms": 4.0268404937720604E-05,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 124
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 99
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/pointing_up.jpg",
+      "Provider": "CUDA-NHWC",
+      "Width": 358,
+      "Height": 376,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.329599999999999,
+      "P95Ms": 10.2886,
+      "MeanMs": 7.00010883333333,
+      "RoundMediansMs": [
+        6.0821000000000005,
+        6.1096,
+        8.7161,
+        6.411849999999999
+      ],
+      "MedianLoadMs": 48.921,
+      "MedianFirstRunMs": 4756.37405,
+      "ManagedBytesPerFrame": 1207273.1733333333,
+      "ProcessCpuMsPerFrame": 6.40625,
+      "ProcessCpuPercent": 100.12112987639838,
+      "PrivateBytesAfterCase": 1945327616.0,
+      "Semantics": "right:unknown",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 8.678436279296875E-05,
+        "Rms": 2.984537157580469E-05,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 123
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 98
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/right_hands.jpg",
+      "Provider": "CPU",
+      "Width": 720,
+      "Height": 382,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 13.569099999999999,
+      "P95Ms": 18.0641,
+      "MeanMs": 14.243959166666682,
+      "RoundMediansMs": [
+        13.062100000000001,
+        13.129249999999999,
+        16.13885,
+        13.8535
+      ],
+      "MedianLoadMs": 30.412599999999998,
+      "MedianFirstRunMs": 17.6505,
+      "ManagedBytesPerFrame": 1815051.5733333332,
+      "ProcessCpuMsPerFrame": 41.25,
+      "ProcessCpuPercent": 299.71466968323944,
+      "PrivateBytesAfterCase": 69509120.0,
+      "Semantics": "right:open_palm;right:open_palm",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 179
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 56
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/right_hands.jpg",
+      "Provider": "DirectML",
+      "Width": 720,
+      "Height": 382,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 4.23365,
+      "P95Ms": 5.3991,
+      "MeanMs": 4.337049666666666,
+      "RoundMediansMs": [
+        3.82165,
+        3.7977,
+        4.6447,
+        4.959350000000001
+      ],
+      "MedianLoadMs": 668.6478,
+      "MedianFirstRunMs": 11.257249999999999,
+      "ManagedBytesPerFrame": 1815051.5733333332,
+      "ProcessCpuMsPerFrame": 3.125,
+      "ProcessCpuPercent": 73.81715966449401,
+      "PrivateBytesAfterCase": 560308224.0,
+      "Semantics": "right:open_palm;right:open_palm",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 9.5367431640625E-07,
+        "Rms": 3.4453070794654794E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/right_hands.jpg",
+      "Provider": "CUDA",
+      "Width": 720,
+      "Height": 382,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 8.748349999999999,
+      "P95Ms": 15.0365,
+      "MeanMs": 9.977583833333336,
+      "RoundMediansMs": [
+        8.585799999999999,
+        8.45665,
+        8.7079,
+        14.152000000000001
+      ],
+      "MedianLoadMs": 36.30445,
+      "MedianFirstRunMs": 53.36305,
+      "ManagedBytesPerFrame": 1815051.5733333332,
+      "ProcessCpuMsPerFrame": 8.90625,
+      "ProcessCpuPercent": 100.58207578627824,
+      "PrivateBytesAfterCase": 1723101184.0,
+      "Semantics": "right:open_palm;right:open_palm",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0007605850696563721,
+        "Rms": 0.00019202308680640496,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 124
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 99
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/right_hands.jpg",
+      "Provider": "CUDA-NHWC",
+      "Width": 720,
+      "Height": 382,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 8.9267,
+      "P95Ms": 10.7437,
+      "MeanMs": 9.328524166666668,
+      "RoundMediansMs": [
+        8.6921,
+        8.729,
+        8.92585,
+        10.17595
+      ],
+      "MedianLoadMs": 45.49465,
+      "MedianFirstRunMs": 5277.03325,
+      "ManagedBytesPerFrame": 1815051.5733333332,
+      "ProcessCpuMsPerFrame": 9.114583333333332,
+      "ProcessCpuPercent": 100.43629581661338,
+      "PrivateBytesAfterCase": 1946202112.0,
+      "Semantics": "right:open_palm;right:open_palm",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.000922277569770813,
+        "Rms": 0.0002659298467765912,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 123
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 98
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/thumb_up.jpg",
+      "Provider": "CPU",
+      "Width": 382,
+      "Height": 406,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 10.091000000000001,
+      "P95Ms": 14.3969,
+      "MeanMs": 10.784291166666678,
+      "RoundMediansMs": [
+        10.0759,
+        9.242750000000001,
+        10.8187,
+        9.97555
+      ],
+      "MedianLoadMs": 27.0463,
+      "MedianFirstRunMs": 35.02105,
+      "ManagedBytesPerFrame": 1206016.9866666668,
+      "ProcessCpuMsPerFrame": 32.65625,
+      "ProcessCpuPercent": 303.18571708441675,
+      "PrivateBytesAfterCase": 68835328.0,
+      "Semantics": "right:thumbs_up",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 179
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 56
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/thumb_up.jpg",
+      "Provider": "DirectML",
+      "Width": 382,
+      "Height": 406,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 3.0496499999999997,
+      "P95Ms": 4.0205,
+      "MeanMs": 3.2872940000000006,
+      "RoundMediansMs": [
+        2.9236000000000004,
+        2.8806,
+        3.1283,
+        3.5466499999999996
+      ],
+      "MedianLoadMs": 646.7618,
+      "MedianFirstRunMs": 32.736599999999996,
+      "ManagedBytesPerFrame": 1205997.12,
+      "ProcessCpuMsPerFrame": 3.177083333333333,
+      "ProcessCpuPercent": 96.23523903203647,
+      "PrivateBytesAfterCase": 484407296.0,
+      "Semantics": "right:thumbs_up",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 3.0919909477233887E-07,
+        "Rms": 1.5480103900467326E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/thumb_up.jpg",
+      "Provider": "CUDA",
+      "Width": 382,
+      "Height": 406,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.2211,
+      "P95Ms": 9.4491,
+      "MeanMs": 6.678444833333342,
+      "RoundMediansMs": [
+        6.2808,
+        5.92375,
+        6.0899,
+        6.97675
+      ],
+      "MedianLoadMs": 35.40315,
+      "MedianFirstRunMs": 174.3703,
+      "ManagedBytesPerFrame": 1206014.1866666665,
+      "ProcessCpuMsPerFrame": 6.875,
+      "ProcessCpuPercent": 106.21815675699945,
+      "PrivateBytesAfterCase": 1717053440.0,
+      "Semantics": "right:thumbs_up",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.00021970272064208984,
+        "Rms": 0.00010022341574638805,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 124
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 99
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/thumb_up.jpg",
+      "Provider": "CUDA-NHWC",
+      "Width": 382,
+      "Height": 406,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.3602,
+      "P95Ms": 10.4728,
+      "MeanMs": 7.349865166666658,
+      "RoundMediansMs": [
+        6.17525,
+        6.24385,
+        6.05825,
+        9.9439
+      ],
+      "MedianLoadMs": 44.706,
+      "MedianFirstRunMs": 4648.3024000000005,
+      "ManagedBytesPerFrame": 1206017.92,
+      "ProcessCpuMsPerFrame": 7.239583333333334,
+      "ProcessCpuPercent": 110.34841735151447,
+      "PrivateBytesAfterCase": 1934610432.0,
+      "Semantics": "right:thumbs_up",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.00028264522552490234,
+        "Rms": 9.824222675469008E-05,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 123
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 98
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/victory.jpg",
+      "Provider": "CPU",
+      "Width": 342,
+      "Height": 362,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 12.393699999999999,
+      "P95Ms": 14.8554,
+      "MeanMs": 12.549715166666672,
+      "RoundMediansMs": [
+        11.8766,
+        10.627400000000002,
+        14.38125,
+        13.01305
+      ],
+      "MedianLoadMs": 32.9066,
+      "MedianFirstRunMs": 14.24325,
+      "ManagedBytesPerFrame": 1208604.5333333334,
+      "ProcessCpuMsPerFrame": 38.125,
+      "ProcessCpuPercent": 301.64855731459113,
+      "PrivateBytesAfterCase": 63121408.0,
+      "Semantics": "right:victory",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 179
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 56
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/victory.jpg",
+      "Provider": "DirectML",
+      "Width": 342,
+      "Height": 362,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 2.9564500000000002,
+      "P95Ms": 3.5995,
+      "MeanMs": 3.0024363333333324,
+      "RoundMediansMs": [
+        2.66875,
+        2.6527000000000003,
+        3.2789,
+        3.348
+      ],
+      "MedianLoadMs": 701.3619,
+      "MedianFirstRunMs": 9.1019,
+      "ManagedBytesPerFrame": 1208501.6,
+      "ProcessCpuMsPerFrame": 2.34375,
+      "ProcessCpuPercent": 77.921514552526,
+      "PrivateBytesAfterCase": 564883456.0,
+      "Semantics": "right:victory",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 4.470348358154297E-07,
+        "Rms": 2.0839945694902376E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 1
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/victory.jpg",
+      "Provider": "CUDA",
+      "Width": 342,
+      "Height": 362,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 5.96475,
+      "P95Ms": 7.562,
+      "MeanMs": 6.165627333333327,
+      "RoundMediansMs": [
+        6.0165500000000005,
+        5.8119,
+        5.93255,
+        6.306900000000001
+      ],
+      "MedianLoadMs": 35.584050000000005,
+      "MedianFirstRunMs": 49.7389,
+      "ManagedBytesPerFrame": 1208604.5333333334,
+      "ProcessCpuMsPerFrame": 6.302083333333334,
+      "ProcessCpuPercent": 103.02009801085626,
+      "PrivateBytesAfterCase": 1721131008.0,
+      "Semantics": "right:victory",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.00013780593872070312,
+        "Rms": 5.042092380308557E-05,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 124
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 99
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "hands/victory.jpg",
+      "Provider": "CUDA-NHWC",
+      "Width": 342,
+      "Height": 362,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 6.2677,
+      "P95Ms": 9.3272,
+      "MeanMs": 6.652236166666669,
+      "RoundMediansMs": [
+        6.00735,
+        5.97265,
+        6.75715,
+        6.68045
+      ],
+      "MedianLoadMs": 45.5133,
+      "MedianFirstRunMs": 4710.3961500000005,
+      "ManagedBytesPerFrame": 1208604.5333333334,
+      "ProcessCpuMsPerFrame": 6.5625,
+      "ProcessCpuPercent": 100.03571834707701,
+      "PrivateBytesAfterCase": 1943595008.0,
+      "Semantics": "right:victory",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.00020194053649902344,
+        "Rms": 7.238371356417167E-05,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "palm_detector",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 123
+          }
+        },
+        {
+          "Model": "hand_landmarks",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 98
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "pose/pose.jpg",
+      "Provider": "CPU",
+      "Width": 1000,
+      "Height": 667,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 21.244950000000003,
+      "P95Ms": 37.4344,
+      "MeanMs": 26.226869666666634,
+      "RoundMediansMs": [
+        19.9798,
+        19.64965,
+        34.48605,
+        33.8023
+      ],
+      "MedianLoadMs": 108.25995,
+      "MedianFirstRunMs": 44.09035,
+      "ManagedBytesPerFrame": 653465.5466666666,
+      "ProcessCpuMsPerFrame": 51.97916666666667,
+      "ProcessCpuPercent": 200.12153050424843,
+      "PrivateBytesAfterCase": 124416000.0,
+      "Semantics": "nose;left_eye;right_eye;left_ear;right_ear;left_shoulder;right_shoulder;left_elbow;right_elbow;left_wrist;right_wrist;left_hip;right_hip;left_knee;right_knee;left_ankle;right_ankle",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "pose_rtmpose",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 306
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "pose/pose.jpg",
+      "Provider": "DirectML",
+      "Width": 1000,
+      "Height": 667,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 4.6494,
+      "P95Ms": 5.7453,
+      "MeanMs": 4.554650666666669,
+      "RoundMediansMs": [
+        4.6793,
+        3.99395,
+        4.510149999999999,
+        5.1514
+      ],
+      "MedianLoadMs": 348.69809999999995,
+      "MedianFirstRunMs": 216.3469,
+      "ManagedBytesPerFrame": 653520.0533333333,
+      "ProcessCpuMsPerFrame": 3.8541666666666665,
+      "ProcessCpuPercent": 85.31009657532694,
+      "PrivateBytesAfterCase": 528562176.0,
+      "Semantics": "nose;left_eye;right_eye;left_ear;right_ear;left_shoulder;right_shoulder;left_elbow;right_elbow;left_wrist;right_wrist;left_hip;right_hip;left_knee;right_knee;left_ankle;right_ankle",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 1.1324882507324219E-06,
+        "Rms": 4.012314698355932E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "pose_rtmpose",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 181,
+            "CPUExecutionProvider": 2
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "pose/pose.jpg",
+      "Provider": "CUDA",
+      "Width": 1000,
+      "Height": 667,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 4.73155,
+      "P95Ms": 7.363,
+      "MeanMs": 5.238367333333335,
+      "RoundMediansMs": [
+        6.6059,
+        4.49635,
+        4.694649999999999,
+        4.87355
+      ],
+      "MedianLoadMs": 59.793400000000005,
+      "MedianFirstRunMs": 72.12015,
+      "ManagedBytesPerFrame": 653542.4533333334,
+      "ProcessCpuMsPerFrame": 5.416666666666667,
+      "ProcessCpuPercent": 104.75664008760614,
+      "PrivateBytesAfterCase": 1838456832.0,
+      "Semantics": "nose;left_eye;right_eye;left_ear;right_ear;left_shoulder;right_shoulder;left_elbow;right_elbow;left_wrist;right_wrist;left_hip;right_hip;left_knee;right_knee;left_ankle;right_ankle",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.004880309104919434,
+        "Rms": 0.0007034551945759547,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "pose_rtmpose",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 185,
+            "CPUExecutionProvider": 2
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "pose/pose.jpg",
+      "Provider": "CUDA-NHWC",
+      "Width": 1000,
+      "Height": 667,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 5.2395,
+      "P95Ms": 7.6147,
+      "MeanMs": 5.704173833333335,
+      "RoundMediansMs": [
+        4.98435,
+        4.9986,
+        6.6884999999999994,
+        5.2252
+      ],
+      "MedianLoadMs": 74.68270000000001,
+      "MedianFirstRunMs": 1563.47525,
+      "ManagedBytesPerFrame": 653501.3866666667,
+      "ProcessCpuMsPerFrame": 5.625,
+      "ProcessCpuPercent": 102.43594798043233,
+      "PrivateBytesAfterCase": 1926907904.0,
+      "Semantics": "nose;left_eye;right_eye;left_ear;right_ear;left_shoulder;right_shoulder;left_elbow;right_elbow;left_wrist;right_wrist;left_hip;right_hip;left_knee;right_knee;left_ankle;right_ankle",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0005741715431213379,
+        "Rms": 0.0001605616466105919,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "pose_rtmpose",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 192
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "segmentation/astronaut.png",
+      "Provider": "CPU",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 5.77775,
+      "P95Ms": 6.3061,
+      "MeanMs": 5.3666701666666645,
+      "RoundMediansMs": [
+        5.7643,
+        3.8263499999999997,
+        6.01945,
+        5.91495
+      ],
+      "MedianLoadMs": 17.0352,
+      "MedianFirstRunMs": 12.25715,
+      "ManagedBytesPerFrame": 1051147.1733333333,
+      "ProcessCpuMsPerFrame": 11.5625,
+      "ProcessCpuPercent": 202.28589304153797,
+      "PrivateBytesAfterCase": 55730176.0,
+      "Semantics": "mask:256x256",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.0,
+        "Rms": 0.0,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "segmentation",
+          "UniqueNodesByProvider": {
+            "CPUExecutionProvider": 181
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "segmentation/astronaut.png",
+      "Provider": "DirectML",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 3.53015,
+      "P95Ms": 4.7463,
+      "MeanMs": 3.6438641666666656,
+      "RoundMediansMs": [
+        2.9216499999999996,
+        3.32575,
+        4.05165,
+        3.86585
+      ],
+      "MedianLoadMs": 299.5604,
+      "MedianFirstRunMs": 422.6874,
+      "ManagedBytesPerFrame": 1051151.3599999999,
+      "ProcessCpuMsPerFrame": 3.333333333333333,
+      "ProcessCpuPercent": 93.45492682697812,
+      "PrivateBytesAfterCase": 528551936.0,
+      "Semantics": "mask:256x256",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 1.2014061212539673E-05,
+        "Rms": 2.51821178969923E-07,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "segmentation",
+          "UniqueNodesByProvider": {
+            "DmlExecutionProvider": 117,
+            "CPUExecutionProvider": 6
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "segmentation/astronaut.png",
+      "Provider": "CUDA",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 4.5727,
+      "P95Ms": 6.6202,
+      "MeanMs": 4.89530533333333,
+      "RoundMediansMs": [
+        5.08,
+        4.20485,
+        5.117,
+        4.4901
+      ],
+      "MedianLoadMs": 21.71265,
+      "MedianFirstRunMs": 59.317049999999995,
+      "ManagedBytesPerFrame": 1051480.8266666667,
+      "ProcessCpuMsPerFrame": 5.052083333333333,
+      "ProcessCpuPercent": 102.3654321706596,
+      "PrivateBytesAfterCase": 1850544128.0,
+      "Semantics": "mask:256x256",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.025145798921585083,
+        "Rms": 0.00042755399508360753,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "segmentation",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 139,
+            "CPUExecutionProvider": 6
+          }
+        }
+      ],
+      "PlacementError": null
+    },
+    {
+      "Case": "segmentation/astronaut.png",
+      "Provider": "CUDA-NHWC",
+      "Width": 512,
+      "Height": 512,
+      "Rounds": 4,
+      "Samples": 600,
+      "MedianMs": 4.9864,
+      "P95Ms": 6.7484,
+      "MeanMs": 5.219448833333329,
+      "RoundMediansMs": [
+        4.598750000000001,
+        4.82715,
+        5.45795,
+        5.03095
+      ],
+      "MedianLoadMs": 29.44645,
+      "MedianFirstRunMs": 1467.99675,
+      "ManagedBytesPerFrame": 1051570.08,
+      "ProcessCpuMsPerFrame": 5.3125,
+      "ProcessCpuPercent": 102.73706140081927,
+      "PrivateBytesAfterCase": 1919889408.0,
+      "Semantics": "mask:256x256",
+      "OutputDriftVsCpu": {
+        "MaxAbsolute": 0.020588234066963196,
+        "Rms": 0.00047465003153224303,
+        "CountMatchesCpu": true,
+        "SemanticsMatchCpu": true,
+        "Note": "Diagnostic drift, not an accuracy score. Face/hand vectors mix XYZ and confidence; pose mixes XY and confidence; segmentation is mask probability."
+      },
+      "Placement": [
+        {
+          "Model": "segmentation",
+          "UniqueNodesByProvider": {
+            "CUDAExecutionProvider": 162
+          }
+        }
+      ],
+      "PlacementError": null
+    }
+  ]
+}

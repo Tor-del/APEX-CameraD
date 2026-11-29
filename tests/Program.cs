@@ -57,6 +57,12 @@ if (args.Contains("--probe-output-fps"))
     return;
 }
 
+if (args.Length > 0 && args[0] is "--test-frame-optimizations" or "--benchmark-frame-optimizations")
+{
+    FrameOptimizationChecks.Run(args[0] == "--benchmark-frame-optimizations", args.Length > 1 ? args[1] : null);
+    return;
+}
+
 if (args.Contains("--benchmark-png"))
 {
     StreamingPngChecks.Run();
@@ -81,6 +87,7 @@ if (args.Contains("--test-presence"))
 {
     PresenceChecks.Run();
     SourceCropChecks.Run();
+    FrameOptimizationChecks.Run(false, null);
     using var gpu = new GpuRenderer(true);
     PresenceChecks.Render(gpu);
     await AwayPipelineChecks.Run(true);
@@ -110,6 +117,7 @@ try
     await ObsSetupChecks.Run();
     PresenceChecks.Run();
     SourceCropChecks.Run();
+    FrameOptimizationChecks.Run(false, null);
     FirstRunChecks.Run(root);
     StreamingPngChecks.Run();
     var absence = new AbsenceGate();

@@ -23,6 +23,8 @@ public sealed partial class GpuRenderer : IDisposable
     double until, nextGlitch;
     bool strong;
     int pendingTrigger;
+    float[]? uploadedMask;
+    RawFrame? uploadedVideoBackground;
 
     [StructLayout(LayoutKind.Sequential)]
     struct Params
@@ -100,6 +102,10 @@ public sealed partial class GpuRenderer : IDisposable
 
     void SetMask(MaskFrame m)
     {
+        // Compare exact bits as callers may update a mask array in place.
+        if (mw == m.Width && mh == m.Height && uploadedMask != null &&
+            MemoryMarshal.AsBytes(m.Values.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(uploadedMask.AsSpan())))
+            return;
         if (mw != m.Width || mh != m.Height)
         {
             maskView?.Dispose();
@@ -111,10 +117,15 @@ public sealed partial class GpuRenderer : IDisposable
         }
 
         context.UpdateSubresource(m.Values, mask!, 0, (uint)(mw * 4));
+        if (uploadedMask?.Length != m.Values.Length)
+            uploadedMask = new float[m.Values.Length];
+        m.Values.CopyTo(uploadedMask!, 0);
     }
 
     public void SetBackground(int w, int h, byte[] data)
     {
+        // This public setter still uploads mutable arrays on every call.
+        uploadedVideoBackground = null;
         if (w != bw || h != bh)
         {
             backgroundView?.Dispose();
@@ -126,6 +137,15 @@ public sealed partial class GpuRenderer : IDisposable
         }
 
         context.UpdateSubresource(data, background!, 0, (uint)(w * 4));
+    }
+
+    internal void SetVideoBackground(RawFrame frame)
+    {
+        // Decoder frames own immutable pixels; only this path can skip by identity.
+        if (ReferenceEquals(frame, uploadedVideoBackground))
+            return;
+        SetBackground(frame.Width, frame.Height, frame.Bgra);
+        uploadedVideoBackground = frame;
     }
 
     public void Trigger() => Interlocked.Exchange(ref pendingTrigger, 1);

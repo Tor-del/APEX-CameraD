@@ -94,7 +94,7 @@ public sealed partial class VideoPipeline
         {
             var video = PresenceVideo(config);
             if (video != null)
-                awayRenderer!.SetBackground(video.Width, video.Height, video.Bgra);
+                awayRenderer!.SetVideoBackground(video);
             else
                 awayRenderer!.SetBackground(1, 1, [0, 0, 0, 0]);
         }

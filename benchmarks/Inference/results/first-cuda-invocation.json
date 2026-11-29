@@ -1,0 +1,47 @@
+{
+  "NativeOrtVersion": "1.24.4",
+  "Context": "First observed CUDA invocation on this machine during prototype setup, before repeated measurements. CUDA caches were not cleared or controlled. Not a distribution of cold-start times.",
+  "Cases": [
+    {
+      "Id": "face/astronaut.png",
+      "LoadMs": 827.6063,
+      "FirstRunMs": 58962.9746
+    },
+    {
+      "Id": "hands/thumb_up.jpg",
+      "LoadMs": 43.939,
+      "FirstRunMs": 7472.5021
+    },
+    {
+      "Id": "hands/right_hands.jpg",
+      "LoadMs": 31.7286,
+      "FirstRunMs": 56.5625
+    },
+    {
+      "Id": "hands/fist.jpg",
+      "LoadMs": 31.8717,
+      "FirstRunMs": 51.8951
+    },
+    {
+      "Id": "hands/victory.jpg",
+      "LoadMs": 40.5097,
+      "FirstRunMs": 59.4184
+    },
+    {
+      "Id": "hands/pointing_up.jpg",
+      "LoadMs": 33.886,
+      "FirstRunMs": 50.5239
+    },
+    {
+      "Id": "pose/pose.jpg",
+      "LoadMs": 68.7705,
+      "FirstRunMs": 2290.9059
+    },
+    {
+      "Id": "segmentation/astronaut.png",
+      "LoadMs": 17.4457,
+      "FirstRunMs": 82.399
+    }
+  ],
+  "Provider": "CUDA"
+}

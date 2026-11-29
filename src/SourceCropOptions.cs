@@ -71,7 +71,7 @@ public sealed record SourceCropOptions(
         return (left, top, cropWidth / 2 * 2, cropHeight / 2 * 2);
     }
 
-    public RawFrame Apply(RawFrame frame)
+    public unsafe RawFrame Apply(RawFrame frame)
     {
         var crop = Resolve(frame.Width, frame.Height);
         var outputSize = OutputSize(frame.Width, frame.Height);
@@ -80,26 +80,31 @@ public sealed record SourceCropOptions(
             {
                 SourceCrop = this
             };
-        var croppedPixels = new byte[crop.Width * crop.Height * 4];
-        for (int y = 0; y < crop.Height; y++)
-            Buffer.BlockCopy(frame.Bgra, ((crop.Y + y) * frame.Width + crop.X) * 4, croppedPixels, y * crop.Width * 4, crop.Width * 4);
         if (KeepOutputSize)
         {
             double scale = Math.Min(outputSize.Width / (double)crop.Width, outputSize.Height / (double)crop.Height);
             int fitWidth = Math.Clamp((int)Math.Round(crop.Width * scale), 1, outputSize.Width), fitHeight = Math.Clamp((int)Math.Round(crop.Height * scale), 1, outputSize.Height);
             // Camera alpha is ignored by capture; explicitly produce opaque image pixels and transparent padding.
-            var image = BitmapSource.Create(crop.Width, crop.Height, 96, 96, PixelFormats.Bgr32, null, croppedPixels, crop.Width * 4);
-            image.Freeze();
+            // WPF copies the selected rows while pinned. Keep its existing scaler and
+            // Bgr32 alpha handling, without first copying the crop to a managed array.
+            BitmapSource image;
+            int sourceStride = checked(frame.Width * 4), sourceOffset = checked(crop.Y * sourceStride + crop.X * 4);
+            int sourceBytes = checked((crop.Height - 1) * sourceStride + crop.Width * 4);
+            fixed (byte* pixels = frame.Bgra.AsSpan(sourceOffset, sourceBytes))
+            {
+                image = BitmapSource.Create(crop.Width, crop.Height, 96, 96, PixelFormats.Bgr32, null,
+                    (IntPtr)pixels, sourceBytes, sourceStride);
+                image.Freeze();
+            }
             var resized = new TransformedBitmap(image, new ScaleTransform(fitWidth / (double)crop.Width, fitHeight / (double)crop.Height));
             resized.Freeze();
             var converted = new FormatConvertedBitmap(resized, PixelFormats.Bgra32, null, 0);
             converted.Freeze();
-            var fittedPixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
-            converted.CopyPixels(fittedPixels, converted.PixelWidth * 4, 0);
             int copyWidth = Math.Min(outputSize.Width, converted.PixelWidth), copyHeight = Math.Min(outputSize.Height, converted.PixelHeight), offsetX = (outputSize.Width - copyWidth) / 2, offsetY = (outputSize.Height - copyHeight) / 2;
             var canvas = new byte[outputSize.Width * outputSize.Height * 4];
-            for (int row = 0; row < copyHeight; row++)
-                Buffer.BlockCopy(fittedPixels, row * converted.PixelWidth * 4, canvas, ((offsetY + row) * outputSize.Width + offsetX) * 4, copyWidth * 4);
+            // Copy directly into the centered canvas; untouched padding stays transparent.
+            converted.CopyPixels(new System.Windows.Int32Rect(0, 0, copyWidth, copyHeight), canvas,
+                outputSize.Width * 4, (offsetY * outputSize.Width + offsetX) * 4);
             return frame with
             {
                 Width = outputSize.Width,
@@ -110,6 +115,9 @@ public sealed record SourceCropOptions(
             };
         }
 
+        var croppedPixels = new byte[crop.Width * crop.Height * 4];
+        for (int y = 0; y < crop.Height; y++)
+            Buffer.BlockCopy(frame.Bgra, ((crop.Y + y) * frame.Width + crop.X) * 4, croppedPixels, y * crop.Width * 4, crop.Width * 4);
         return frame with
         {
             Width = crop.Width,

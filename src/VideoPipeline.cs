@@ -474,7 +474,7 @@ public sealed partial class VideoPipeline : IAsyncDisposable
                     {
                         var video = mediaVideoFrame;
                         if (video != null)
-                            renderer.SetBackground(video.Width, video.Height, video.Bgra);
+                            renderer.SetVideoBackground(video);
                     }
 
                     var result = renderer.Render(f, captureMask, config, AttachmentLayers(f, config));

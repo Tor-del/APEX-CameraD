@@ -10,6 +10,7 @@ public sealed partial class MainWindow
     volatile bool virtualBusy;
     Image? virtualPreview;
     byte[]? virtualPreviewPixels;
+    readonly PreviewBitmap virtualPreviewBitmap = new();
     VirtualVideoFormat? virtualDesiredFormat;
     double virtualFormatChanged;
     bool resumeInitialized;
@@ -263,9 +264,7 @@ public sealed partial class MainWindow
             return;
         virtualPreviewPixels = frame.Bgra;
         frame = pipeline.Settings.VirtualOutput.Composite(frame);
-        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(frame.Width, frame.Height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, frame.Bgra, frame.Width * 4);
-        bitmap.Freeze();
-        virtualPreview.Source = bitmap;
+        virtualPreview.Source = virtualPreviewBitmap.Update(frame);
     }
 
     void UpdateVirtualCameraStatus()
