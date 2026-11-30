@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate release version
+        run: |
+          [xml]$project = Get-Content APEX.Camera.csproj
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag does not match project version' }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
+      - name: Download and verify pinned models
+        run: ./scripts/Install-Models.ps1
+      - name: Build native virtual camera source (no installation)
+        run: ./scripts/Build-VirtualCamera.ps1
+      - name: Functional checks (Direct3D WARP, no camera)
+        run: |
+          dotnet run --project tests/APEX.Camera.Tests.csproj -c Release -p:EnableDirectUpdates=false -- --test-direct-updates
+          if ($LASTEXITCODE -ne 0) { throw 'Disabled direct-update flag checks failed' }
+          dotnet run --project tests/APEX.Camera.Tests.csproj -c Release -- --ci
+          if ($LASTEXITCODE -ne 0) { throw 'Functional checks failed' }
+      - name: OBS page logic
+        run: |
+          node tests/obs-page.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'OBS page checks failed' }
+      - name: Install Inno Setup if needed
+        run: |
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          $compilerPath = if ($compiler) { $compiler.Source } else { "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" }
+          $compilerVersion = if (Test-Path -LiteralPath $compilerPath) { [version](Get-Item -LiteralPath $compilerPath).VersionInfo.FileVersion } else { [version]'0.0' }
+          if ($compilerVersion -lt [version]'6.6.0') {
+            choco upgrade innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup 6.6+ installation failed' }
+          }
+      - name: Build installer and portable archive
+        run: ./installer/build.ps1
+      - name: Verify release package
+        run: ./scripts/Test-Release.ps1

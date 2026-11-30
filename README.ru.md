@@ -1,5 +1,10 @@
 # APEX CameraD
 
+[![CI](https://github.com/Tor-del/APEX-CameraD/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tor-del/APEX-CameraD/actions/workflows/ci.yml)
+[![Latest stable release](https://img.shields.io/github/v/release/Tor-del/APEX-CameraD)](https://github.com/Tor-del/APEX-CameraD/releases/latest)
+[![Windows 10 2004+ x64](https://img.shields.io/badge/Windows-10%202004%2B%20x64-0078D4)](APEX.Camera.csproj)
+[![.NET 10 / WPF](https://img.shields.io/badge/.NET-10%20%2F%20WPF-512BD4)](APEX.Camera.csproj)
+
 [English](README.md) · [Скачать Windows x64](https://github.com/Tor-del/APEX-CameraD/releases/latest)
 
 Нативное приложение для камеры, эффектов и локального распознавания с выводом в OBS. C# / WPF, Direct3D 11 / HLSL, ONNX Runtime / DirectML. WebView2 не нужен.
