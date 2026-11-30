@@ -1,4 +1,4 @@
-param([string]$Compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source)
+param([string]$Compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source, [bool]$EnableDirectUpdates = $true)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'APEX.Camera.csproj')
@@ -13,7 +13,7 @@ if (Test-Path -LiteralPath $payload) {
     if ($resolved -ne $expected -or -not $resolved.StartsWith($projectRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe publish directory' }
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
-dotnet publish (Join-Path $projectRoot 'APEX.Camera.csproj') -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $payload
+dotnet publish (Join-Path $projectRoot 'APEX.Camera.csproj') -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false "-p:EnableDirectUpdates=$($EnableDirectUpdates.ToString().ToLowerInvariant())" -o $payload
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
 if (-not $Compiler) {
     $Compiler = @((Join-Path $env:ProgramFiles 'Inno Setup 7/ISCC.exe'),(Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

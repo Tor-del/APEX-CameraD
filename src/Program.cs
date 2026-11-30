@@ -80,7 +80,7 @@ internal static class Program
 
         args = AppRestart.WaitForPreviousInstance(args);
         bool recording = args.Length == 3 && args[0] is "--record-guide" or "--record-guide-obs" or "--record-recognition";
-        bool smoke = recording || (args.Length is 2 or 3 && args[0] == "--ui-smoke") || (args.Length == 2 && args[0] == "--close-smoke");
+        bool smoke = recording || (args.Length is 2 or 3 && args[0] == "--ui-smoke") || (args.Length == 2 && args[0] is "--close-smoke" or "--update-ui-smoke" or "--update-restart-smoke");
         using var mutex = new Mutex(true, smoke ? @"Local\APEXCameraD.UiSmoke" : @"Local\APEXCameraD.Desktop", out var first);
         if (!first)
             return;
@@ -113,6 +113,8 @@ internal static class Program
                 splashTime.Start();
             }
             var window = new MainWindow(store, smoke ? 17482 : 17381, smoke, recording ? GuideCaptureBackend.Create(args[2]) : null, startMinimized: args.Contains("--startup"));
+            if (smoke && args[0] == "--update-restart-smoke")
+                window.LoadUpdateSmokeProfile();
             var startupReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             window.StartupReady = splash == null ? Task.CompletedTask : startupReady.Task;
             app.MainWindow = window;
@@ -142,7 +144,9 @@ internal static class Program
                             await window.RecordRecognition(args[1], args[2]);
                         else if (recording)
                             await window.RecordGuide(args[1], args[0] == "--record-guide-obs");
-                        else if (args[0] == "--close-smoke")
+                        else if (args[0] == "--update-ui-smoke")
+                            await window.DirectUpdateUiSmoke(args[1]);
+                        else if (args[0] is "--close-smoke" or "--update-restart-smoke")
                             await window.ClosingWithoutPromptSmoke(args[1]);
                         else
                             await window.UiSmoke(args[1], args.Length == 3 ? args[2] : null);

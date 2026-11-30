@@ -1,5 +1,25 @@
 # Verification
 
+## Direct updates (1.3.22)
+
+Both EnableDirectUpdates configurations are checked. Synthetic HTTP tests cover
+trusted/untrusted redirects, redirect loops, network failure, declared and
+streamed size limits, truncated/corrupt downloads, missing/duplicate SHA-256,
+cancellation, retry and concurrent-operation rejection. The published apphost's
+update UI smoke covers Russian and English, stable dimensions through loading
+and errors, primary/default action, both hidden buttons in disabled builds,
+repeat clicks and retry/manual-action availability.
+
+The real Inno Setup installer was run in an isolated workspace folder to upgrade
+a published 1.3.21 copy to 1.3.22 and restart the actual app with a test profile.
+That installer test uses a distinct AppId and excludes uninstall registry,
+shortcuts, startup registration and virtual-camera setup. It confirms helper
+readiness, parent-exit ordering, rehash rejection after file tampering, abort
+after readiness, success/restart logs, installer cleanup, and preservation of
+profile language, startup preference and user data. It does not establish
+clean-machine installation, all production registry/shortcut permutations, or
+recovery from disk failure. See [update details and reproduction](UPDATES.md).
+
 The release checks use public NASA / MediaPipe image fixtures and synthetic pixels and media. They do not access a physical camera, launch OBS, modify Windows startup registration or benchmark performance.
 
 Functional checks cover settings and deletion persistence, gesture confidence/hold/cooldown/side filtering, face/hand/upper-body ONNX inference, segmentation, hardware Direct3D rendering and all seventeen effects, alpha and scoped composition, media attachment geometry, API authorization and WebSockets, consent-only integration registration, owner lifecycle, duplicate names, denied/failed requests, output credentials, reset preservation and restart argument handling. GitHub CI runs the renderer tests with Direct3D WARP.

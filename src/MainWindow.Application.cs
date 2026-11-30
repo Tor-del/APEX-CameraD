@@ -6,6 +6,8 @@ namespace ApexCamera;
 public sealed partial class MainWindow
 {
     bool closePrompt, checkingUpdates;
+    Func<DirectUpdates> createUpdateClient = () => new();
+    Func<CancellationToken, Task<ReleaseUpdate?>> findLatestUpdate = cancellation => new ReleaseUpdates().Check(AppInfo.Version, cancellation);
     readonly CancellationTokenSource applicationStop = new();
 
     enum CloseAction
@@ -240,7 +242,7 @@ public sealed partial class MainWindow
     Window UpdateDialog(ReleaseUpdate update)
     {
         var dialog = SimpleDialog(T("Доступно обновление", "Update available"), out var panel);
-        dialog.Width = 560;
+        dialog.Width = 580;
         var header = new Grid();
         header.ColumnDefinitions.Add(new()
         {
@@ -250,33 +252,98 @@ public sealed partial class MainWindow
         {
             Width = new GridLength(1, GridUnitType.Star)
         });
-        header.Children.Add(new Image { Source = AppIcon.Image, Width = 56, Height = 56, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Top });
+        header.Children.Add(new Image { Source = AppIcon.Image, Width = 48, Height = 48, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
         var identity = new StackPanel();
         Grid.SetColumn(identity, 1);
         header.Children.Add(identity);
-        var heading = Heading(T("Доступно обновление", "Update available"), 24);
+        var heading = Heading(T("Новая версия доступна", "A new version is available"), 22);
         heading.Margin = new Thickness(0, 0, 0, 6);
         identity.Children.Add(heading);
-        identity.Children.Add(new TextBlock { Text = "APEX CameraD", Foreground = muted });
+        identity.Children.Add(new TextBlock { Text = T("APEX CameraD · Стабильный выпуск", "APEX CameraD · Stable release"), Foreground = muted, FontSize = 12 });
         panel.Children.Add(header);
-        var versions = new StackPanel
+        var versions = new Grid { Margin = new Thickness(0, 20, 0, 16) };
+        versions.ColumnDefinitions.Add(new());
+        versions.ColumnDefinitions.Add(new() { Width = new GridLength(40) });
+        versions.ColumnDefinitions.Add(new());
+        TextBlock? availableVersion = null;
+        Border VersionCard(string caption, string version, bool latest)
         {
-            Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 22, 0, 8)
-        };
-        versions.Children.Add(new TextBlock { Text = AppInfo.Version + "   →   ", Foreground = muted, FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
-        versions.Children.Add(new Border { Background = (System.Windows.Media.Brush)Resources["ApexSelection"], CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 6, 12, 6), Child = new TextBlock { Text = update.Version.ToString(), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = foreground } });
+            var content = new StackPanel();
+            content.Children.Add(new TextBlock { Text = caption, FontSize = 12, Foreground = muted, Margin = new Thickness(0, 0, 0, 5) });
+            var number = new TextBlock { Text = version, FontSize = 22, FontWeight = latest ? FontWeights.SemiBold : FontWeights.Normal, Foreground = foreground };
+            content.Children.Add(number);
+            if (latest) availableVersion = number;
+            return new Border
+            {
+                Background = (System.Windows.Media.Brush)Resources[latest ? "ApexSelection" : "ApexCard"],
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 12, 16, 12), Child = content
+            };
+        }
+        versions.Children.Add(VersionCard(T("Установлена", "Installed"), AppInfo.Version, false));
+        var arrow = new TextBlock { Text = "→", Foreground = muted, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(arrow, 1);
+        versions.Children.Add(arrow);
+        var latest = VersionCard(T("Новая версия", "New version"), update.Version, true);
+        Grid.SetColumn(latest, 2);
+        versions.Children.Add(latest);
         panel.Children.Add(versions);
-        panel.Children.Add(Paragraph(T(
-                    "Скачайте новую версию с GitHub Releases. После загрузки запустите установщик.",
-                    "Download the new version from GitHub Releases, then run the installer."
-                )));
+        bool busy = false, handingOff = false;
+        CancellationTokenSource? downloadStop = null;
+        var download = Btn(T("Скачать и установить", "Download and install"), () => { });
+        download.Name = "DownloadUpdate";
+        download.IsDefault = BuildFeatures.EnableDirectUpdates;
+        download.SetResourceReference(Control.BackgroundProperty, "ApexAccent");
+        download.SetResourceReference(Control.ForegroundProperty, "ApexAccentText");
+        download.SetResourceReference(Control.BorderBrushProperty, "ApexAccent");
+        download.HorizontalAlignment = HorizontalAlignment.Stretch;
+        download.Height = 44;
+        download.FontWeight = FontWeights.SemiBold;
+        download.Margin = new Thickness(0, 0, 0, 8);
+        download.Visibility = BuildFeatures.EnableDirectUpdates ? Visibility.Visible : Visibility.Collapsed;
+        var feedback = new Grid { Height = 110 };
+        var phase = new TextBlock { Text = T("Готово к загрузке", "Ready to download"), FontWeight = FontWeights.SemiBold, Foreground = foreground, Margin = new Thickness(0, 5, 110, 0) };
+        var progress = new ProgressBar { Name = "UpdateProgress", Height = 4, VerticalAlignment = VerticalAlignment.Bottom, Maximum = 100, Visibility = Visibility.Hidden };
+        progress.SetResourceReference(Control.ForegroundProperty, "ApexAccent");
+        var message = new TextBlock
+        {
+            Name = "UpdateMessage", TextWrapping = TextWrapping.Wrap, Foreground = muted, FontSize = 12,
+            Height = 52, Margin = new Thickness(0, 37, 0, 0), VerticalAlignment = VerticalAlignment.Top,
+            Text = BuildFeatures.EnableDirectUpdates
+                ? T("Проверим установщик по SHA-256 и сохраним ваши настройки. После установки приложение перезапустится.",
+                    "We will verify the installer with SHA-256 and save your settings. The app will restart after installation.")
+                : T("Обновлениями этой сборки управляет платформа распространения.", "Updates for this build are managed by its distribution platform.")
+        };
+        if (!BuildFeatures.EnableDirectUpdates) phase.Text = T("Обновление через платформу", "Update through your platform");
+        var cancel = Btn(T("Отменить", "Cancel"), () => downloadStop?.Cancel());
+        cancel.Name = "CancelUpdate";
+        cancel.HorizontalAlignment = HorizontalAlignment.Right;
+        cancel.VerticalAlignment = VerticalAlignment.Top;
+        cancel.Margin = new Thickness(0);
+        cancel.MinHeight = 30;
+        cancel.Padding = new Thickness(10, 4, 10, 4);
+        cancel.Visibility = Visibility.Hidden;
+        feedback.Children.Add(progress);
+        feedback.Children.Add(phase);
+        feedback.Children.Add(message);
+        feedback.Children.Add(cancel);
+        panel.Children.Add(new Border { BorderBrush = (System.Windows.Media.Brush)Resources["ApexBorder"], BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 16), Child = feedback });
+        panel.Children.Add(download);
+        var secondary = new System.Windows.Controls.Primitives.UniformGrid { Columns = BuildFeatures.EnableDirectUpdates ? 2 : 1 };
         var notes = Btn(T("Что нового ↗", "Release notes ↗"), () => OpenGitHub(update.ReleaseUrl));
-        notes.HorizontalAlignment = HorizontalAlignment.Left;
-        notes.Background = System.Windows.Media.Brushes.Transparent;
-        notes.BorderThickness = new Thickness(0);
-        notes.Margin = new Thickness(0, 0, 0, 16);
-        panel.Children.Add(notes);
+        notes.HorizontalAlignment = HorizontalAlignment.Stretch;
+        notes.Margin = new Thickness(0, 0, 8, 0);
+        secondary.Children.Add(notes);
+        var manual = Btn(T("Скачать вручную ↗", "Download manually ↗"), () =>
+        {
+            if (BuildFeatures.EnableDirectUpdates && !busy) OpenGitHub(update.InstallerUrl);
+        });
+        manual.Name = "ManualDownloadUpdate";
+        manual.HorizontalAlignment = HorizontalAlignment.Stretch;
+        manual.Margin = new Thickness(0);
+        manual.Visibility = download.Visibility;
+        secondary.Children.Add(manual);
+        panel.Children.Add(secondary);
+        panel.Children.Add(new Border { Height = 1, Background = (System.Windows.Media.Brush)Resources["ApexBorder"], Margin = new Thickness(0, 20, 0, 12) });
         var row = new Grid();
         row.ColumnDefinitions.Add(new()
         {
@@ -286,14 +353,11 @@ public sealed partial class MainWindow
         {
             Width = GridLength.Auto
         });
-        row.ColumnDefinitions.Add(new()
-        {
-            Width = GridLength.Auto
-        });
         var skip = Btn(
-            T("Пропустить релиз", "Skip release"),
+            T("Пропустить версию", "Skip version"),
             () =>
             {
+                if (busy) return;
                 Apply(s => s with { Ui = s.Ui with { SkippedRelease = update.Tag } });
                 store.Save(pipeline.Settings);
                 dialog.DialogResult = false;
@@ -301,39 +365,87 @@ public sealed partial class MainWindow
         );
         skip.Name = "SkipUpdate";
         skip.FontSize = 12;
+        skip.Padding = new Thickness(0, 8, 0, 8);
         skip.Background = System.Windows.Media.Brushes.Transparent;
         skip.BorderThickness = new Thickness(0);
         skip.HorizontalAlignment = HorizontalAlignment.Left;
         skip.Margin = new Thickness(0, 0, 8, 0);
         row.Children.Add(skip);
-        var later = Btn(T("Не сейчас", "Not now"), () => dialog.DialogResult = false);
+        var later = Btn(T("Не сейчас", "Not now"), () => { if (!busy) dialog.DialogResult = false; });
         later.Name = "DeferUpdate";
         later.IsCancel = true;
-        later.Margin = new Thickness(0, 0, 8, 0);
+        later.Margin = new Thickness(0);
         Grid.SetColumn(later, 1);
         row.Children.Add(later);
-        var download = Btn(
-            T("Скачать", "Download"),
-            () =>
+        download.Click += async (_, _) =>
+        {
+            if (busy || closing || !BuildFeatures.EnableDirectUpdates) return;
+            busy = true;
+            download.IsEnabled = manual.IsEnabled = later.IsEnabled = skip.IsEnabled = false;
+            cancel.Visibility = Visibility.Visible;
+            phase.Text = T("Загрузка обновления", "Downloading update");
+            message.ToolTip = null;
+            download.Content = T("Загрузка…", "Downloading…");
+            progress.Visibility = Visibility.Visible;
+            progress.IsIndeterminate = true;
+            downloadStop = CancellationTokenSource.CreateLinkedTokenSource(applicationStop.Token);
+            message.Text = T("Загрузка и проверка установщика…", "Downloading and verifying the installer…");
+            try
             {
-                try
+                phase.Text = T("Проверяем последнюю версию", "Checking the latest version");
+                update = await findLatestUpdate(downloadStop.Token) ?? throw new InvalidOperationException(T("Обновление больше не доступно.", "The update is no longer available."));
+                availableVersion!.Text = update.Version;
+                phase.Text = T("Загрузка обновления", "Downloading update");
+                using var updater = createUpdateClient();
+                var reporting = new Progress<UpdateProgress>(p =>
                 {
-                    AppInfo.OpenLink(update.InstallerUrl);
-                    dialog.DialogResult = true;
-                }
-                catch (Exception e)
-                {
-                    System.Windows.MessageBox.Show(dialog, e.Message, Title);
-                }
+                    if (!busy || handingOff) return;
+                    progress.IsIndeterminate = !p.Total.HasValue;
+                    if (p.Total > 0) progress.Value = 100.0 * p.Received / p.Total.Value;
+                    message.Text = T("Загрузка: ", "Downloading: ") + (p.Received / 1048576.0).ToString("F1") + " MB" +
+                        (p.Total > 0 ? " / " + (p.Total.Value / 1048576.0).ToString("F1") + " MB" : "");
+                });
+                using var prepared = await updater.Prepare(update, store.DirectoryPath, reporting, downloadStop.Token);
+                phase.Text = T("Установщик проверен", "Installer verified");
+                message.Text = T("Подготовка установки…", "Preparing installation…");
+                await prepared.StartHelper(Environment.ProcessPath!, pipeline.Settings.Ui.Language, downloadStop.Token);
+                downloadStop.Token.ThrowIfCancellationRequested();
+                // Fail while the app is still usable if saving or helper preparation fails.
+                store.Save(pipeline.Settings);
+                prepared.Commit();
+                handingOff = true;
+                cancel.IsEnabled = false;
+                dialog.Close();
+                await Exit();
             }
-        );
-        download.Name = "DownloadUpdate";
-        download.IsDefault = true;
-        download.Background = accent;
-        download.Foreground = (System.Windows.Media.Brush)Resources["ApexAccentText"];
-        download.Margin = new Thickness(0);
-        Grid.SetColumn(download, 2);
-        row.Children.Add(download);
+            catch (OperationCanceledException)
+            {
+                phase.Text = T("Загрузка остановлена", "Download stopped");
+                message.Text = T("Загрузка отменена или истекло время ожидания. Можно повторить попытку.", "Download canceled or timed out. You can try again.");
+            }
+            catch (Exception e)
+            {
+                phase.Text = T("Не удалось обновить", "Could not update");
+                message.Text = T("Обновление не выполнено. Повторите попытку или скачайте вручную. ", "Update failed. Try again or download manually. ") + e.Message;
+                message.ToolTip = e.ToString();
+            }
+            finally
+            {
+                busy = false;
+                downloadStop.Dispose();
+                downloadStop = null;
+                progress.IsIndeterminate = false;
+                progress.Visibility = Visibility.Hidden;
+                download.Content = T("Скачать и установить", "Download and install");
+                cancel.Visibility = Visibility.Hidden;
+                download.IsEnabled = manual.IsEnabled = later.IsEnabled = skip.IsEnabled = true;
+            }
+        };
+        dialog.Closing += (_, e) =>
+        {
+            if (busy && !handingOff && !closing) { e.Cancel = true; downloadStop?.Cancel(); }
+        };
+        dialog.Closed += (_, _) => downloadStop?.Cancel();
         panel.Children.Add(row);
         return dialog;
     }

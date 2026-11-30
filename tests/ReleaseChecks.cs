@@ -40,10 +40,15 @@ static class ReleaseChecks
             tag_name = "v9.9.9",
             draft = false,
             prerelease = preview,
-            assets = new[] { new { name = "APEX-CameraD-Setup-9.9.9-x64.exe", browser_download_url = link } }
+            assets = new[]
+            {
+                new { name = "APEX-CameraD-Setup-9.9.9-x64.exe", browser_download_url = link },
+                new { name = "APEX-CameraD-9.9.9-SHA256SUMS.txt", browser_download_url = AppInfo.Repository + "/releases/download/v9.9.9/APEX-CameraD-9.9.9-SHA256SUMS.txt" }
+            }
         });
         var installer = "https://github.com/Tor-del/APEX-CameraD/releases/download/v9.9.9/APEX-CameraD-Setup-9.9.9-x64.exe";
         Check(ReleaseUpdates.Parse(Release(installer), "1.0.0")?.InstallerUrl == installer, "update parser selects the newer stable x64 installer");
+        Check(ReleaseUpdates.Parse(Release(installer), "1.0.0")?.ChecksumUrl == AppInfo.Repository + "/releases/download/v9.9.9/APEX-CameraD-9.9.9-SHA256SUMS.txt", "release parser pairs checksum with installer from the same release");
         Check(
             ReleaseUpdates.Parse(Release(installer), "9.9.9") == null && ReleaseUpdates.Parse(Release(installer, true), "1.0.0") == null && ReleaseUpdates.Parse(Release("https://evil.example/setup.exe"), "1.0.0") == null,
             "update parser excludes installed versions, prereleases and external assets"

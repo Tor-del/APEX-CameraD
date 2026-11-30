@@ -38,6 +38,8 @@ jobs:
         run: ./scripts/Build-VirtualCamera.ps1
       - name: Functional checks (Direct3D WARP, no camera)
         run: |
+          dotnet run --project tests/APEX.Camera.Tests.csproj -c Release -p:EnableDirectUpdates=false -- --test-direct-updates
+          if ($LASTEXITCODE -ne 0) { throw 'Disabled direct-update flag checks failed' }
           dotnet run --project tests/APEX.Camera.Tests.csproj -c Release -- --ci
           if ($LASTEXITCODE -ne 0) { throw 'Functional checks failed' }
       - name: OBS page logic

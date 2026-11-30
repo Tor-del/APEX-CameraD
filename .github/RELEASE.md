@@ -1,17 +1,19 @@
-# APEX CameraD 1.3.21
+# APEX CameraD 1.3.22
 
-- Source cropping with a fixed output canvas avoids intermediate pixel buffers while preserving the existing resize, alpha, padding and geometry.
-- Main, detached and virtual-output previews reuse their bitmap storage instead of recreating a full-resolution image for every update.
-- Rendering skips redundant GPU uploads for unchanged segmentation masks and repeated immutable video-background frames. Mutable arrays passed through the public background setter remain supported.
+- **Download and install** in stable release notifications: progress, cancellation, retry and manual download.
+- SHA-256 verification against the same release's checksum file, checked again by the separate installer helper before Setup starts.
+- Save settings and shut down normally, install silently, then restart. Preserve profile, language, shortcuts and startup preferences. Never automatically reboot Windows.
+- HTTPS redirect validation, download limits/timeouts, temporary-file cleanup, installation logs and recovery launch on failure.
+- Default-on EnableDirectUpdates build flag; disabling it hides both download buttons and blocks direct download/install entry points for future distribution builds.
 
-Local Release measurements on RTX 5080: median 1080p fixed-canvas crop time fell from **10.40 to 6.40 ms**, preview bitmap update from **1.46 to 0.29 ms**, and rendering with repeated mask/video data from **3.09 to 2.40 ms**. Managed allocation for the 1080p crop fell from **22.35 to 8.30 MB per frame**. These are individual-stage synthetic measurements, not camera/OBS FPS or end-to-end latency guarantees. See [measurement details](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/FRAME-OPTIMIZATION.md).
+See [architecture, build flag and validation](https://github.com/Tor-del/APEX-CameraD/blob/main/docs/UPDATES.md). Portable users who want to stay portable should update the ZIP manually; direct updates use Setup.
 
-Regression coverage includes byte-for-byte crop comparisons, preview alpha and size changes, and GPU texture replacement, resize and mutable-array invalidation. Real camera/OBS stability, Windows login startup and an actual installer upgrade remain manual acceptance checks.
+Validated both feature-flag configurations, network/corruption/size-limit errors, cancellation and repeat clicks, Russian/English UI states, and a real isolated 1.3.21 to 1.3.22 installer upgrade with restart and test-profile preservation. Production registry/shortcut combinations and disk-failure recovery remain environment-dependent acceptance checks.
 
-Local validation: successful native build and self-contained publish, 705 functional checks each with Direct3D WARP and hardware Direct3D, OBS page tests, full UI smoke and close smoke from the extracted Portable executable, matching application/installer versions, all six packaged model hashes, SHA-256 checksums, and byte-for-byte verification of all 707 Portable files against the published payload. The available independent unpacker does not support Inno Setup 7.1.1, so an independent installer extraction check is unavailable; the installer compiled successfully.
+Local validation also passed 737 functional checks with Direct3D WARP and the OBS page logic tests; no physical camera or live OBS session was used.
 
-Choose the x64 Setup installer or extract the entire Portable ZIP. The .NET runtime, recognition models and changelog are included. SHA-256 checksums accompany the release artifacts.
+Choose the x64 Setup installer or extract the entire Portable ZIP. The .NET runtime and recognition models are included. SHA-256 checksums accompany the artifacts. Older versions need a manual update to this release to gain the new updater.
 
-Windows 10 2004 (19041) or newer is required. The optional virtual camera requires Windows 11 and administrator access to install/update its user-mode component.
+Windows 10 2004 (19041) or newer is required. The optional virtual camera requires Windows 11 and administrator access for component installation/update. Installer recovery is best effort; no complete rollback system is included. SHA-256 from the same release detects corruption but is not independent publisher authentication.
 
 [README](https://github.com/Tor-del/APEX-CameraD#readme) · [Русский](https://github.com/Tor-del/APEX-CameraD/blob/main/README.ru.md)

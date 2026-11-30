@@ -16,6 +16,22 @@ static void Check(bool ok, string message)
     Console.WriteLine("PASS " + message);
 }
 
+if (args.Contains("--test-direct-updates"))
+{
+    await DirectUpdateChecks.Run(Path.Combine(Path.GetTempPath(), "APEX-UpdateTests-" + Guid.NewGuid().ToString("N")));
+    return;
+}
+if (args.Length == 4 && args[0] == "--test-update-cycle")
+{
+    await DirectUpdateChecks.Cycle(args[1], args[2], args[3]);
+    return;
+}
+if (args.Length == 2 && args[0] == "--test-live-update")
+{
+    await DirectUpdateChecks.Live(args[1]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--test-vcam-host")
 {
     Environment.ExitCode = VirtualCameraHost.Run(
@@ -1533,6 +1549,7 @@ try
     await NativeStreamProbe.Run();
     await CaptureHostChecks.Run(root, args.Contains("--ci"));
     await PresetChecks.Run(root);
+    await DirectUpdateChecks.Run(root);
     await ReleaseChecks.Run(root, args.Contains("--ci"));
     Console.WriteLine("All functional checks passed. No camera or performance benchmark was run.");
 }

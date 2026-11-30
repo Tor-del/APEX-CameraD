@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace ApexCamera;
 
-public sealed record ReleaseUpdate(string Tag, string Version, string InstallerUrl, string ReleaseUrl);
+public sealed record ReleaseUpdate(string Tag, string Version, string InstallerUrl, string ReleaseUrl, string? ChecksumUrl = null);
 
 public sealed class ReleaseUpdates
 {
@@ -25,9 +25,18 @@ public sealed class ReleaseUpdates
             if (asset.GetProperty("name").GetString() != expected)
                 continue;
             var link = asset.GetProperty("browser_download_url").GetString() ?? "";
-            if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.Host != "github.com" || uri.AbsolutePath != "/Tor-del/APEX-CameraD/releases/download/" + Uri.EscapeDataString(tag) + "/" + expected)
+            if (link != AppInfo.Repository + "/releases/download/" + Uri.EscapeDataString(tag) + "/" + expected)
                 continue;
-            return new(tag, version.ToString(3), link, AppInfo.Repository + "/releases/tag/" + Uri.EscapeDataString(tag));
+            string checksumName = $"APEX-CameraD-{version.ToString(3)}-SHA256SUMS.txt";
+            string? checksum = null;
+            foreach (var candidate in root.GetProperty("assets").EnumerateArray())
+                if (candidate.GetProperty("name").GetString() == checksumName)
+                {
+                    var url = candidate.GetProperty("browser_download_url").GetString();
+                    if (url == AppInfo.Repository + "/releases/download/" + Uri.EscapeDataString(tag) + "/" + checksumName)
+                        checksum = url;
+                }
+            return new(tag, version.ToString(3), link, AppInfo.Repository + "/releases/tag/" + Uri.EscapeDataString(tag), checksum);
         }
 
         return null;
@@ -35,7 +44,10 @@ public sealed class ReleaseUpdates
 
     public async Task<ReleaseUpdate?> Check(string current, CancellationToken cancellation = default)
     {
-        using var client = new HttpClient
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        deadline.CancelAfter(TimeSpan.FromSeconds(12));
+        cancellation = deadline.Token;
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
             Timeout = TimeSpan.FromSeconds(12)
         };

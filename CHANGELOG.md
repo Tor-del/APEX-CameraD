@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.22 — 2026-11-30
+
+- Add Download and install to stable release notifications, with progress, cancellation, retry and manual download.
+- Verify the installer against the same release's SHA256SUMS before saving settings and handing off to a separate, readiness-confirmed helper.
+- Wait for application shutdown, run Inno Setup silently without automatic reboot, then restart the application; retain diagnostic logs and attempt recovery on failure.
+- Preserve the installation directory, profile, language, shortcuts and startup choices; skip initial component/startup configuration during direct updates.
+- Add the default-on EnableDirectUpdates build flag for distribution-platform builds, plus service, UI and isolated installation checks. See docs/UPDATES.md.
+
 ## 1.3.21 — 2026-11-29
 
 - Reduce fixed-canvas source-crop copying and allocation without changing the WPF resize algorithm, pixel output, transparency, geometry or capture mode.

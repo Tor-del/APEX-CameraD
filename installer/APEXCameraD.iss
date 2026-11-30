@@ -5,7 +5,14 @@
   #error "Inno Setup 6.6 or newer is required for the dark installer"
 #endif
 [Setup]
+#ifdef IsolatedUpdateTest
+AppId=APEXCameraD.IsolatedUpdateTest
+Uninstallable=no
+CreateUninstallRegKey=no
+UsePreviousAppDir=no
+#else
 AppId=APEXCameraD.Desktop
+#endif
 AppName=APEX CameraD
 AppVersion={#ReleaseVersion}
 VersionInfoVersion={#ReleaseVersion}.0
@@ -19,6 +26,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; AppMutex would block Setup before that page.
 CloseApplications=yes
 RestartApplications=no
+UsePreviousLanguage=yes
+UsePreviousTasks=yes
 WizardStyle=modern dark includetitlebar
 SetupIconFile=..\Assets\app-icon.ico
 UninstallDisplayIcon={app}\Assets\app-icon-{#ReleaseVersion}.ico
@@ -40,15 +49,17 @@ Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 Source: "{#Payload}\Assets\app-icon.ico"; DestDir: "{app}\Assets"; DestName: "app-icon-{#ReleaseVersion}.ico"; Flags: ignoreversion
 Source: "language-en.txt"; DestDir: "{app}"; DestName: "install-language.txt"; Languages: en; Flags: ignoreversion
 Source: "language-ru.txt"; DestDir: "{app}"; DestName: "install-language.txt"; Languages: ru; Flags: ignoreversion
+#ifndef IsolatedUpdateTest
 [Icons]
 Name: "{group}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Assets\app-icon-{#ReleaseVersion}.ico"
 Name: "{autodesktop}\APEX CameraD"; Filename: "{app}\APEX CameraD.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Assets\app-icon-{#ReleaseVersion}.ico"; Check: ShouldCreateDesktopShortcut
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "APEX CameraD"; Flags: uninsdeletevalue dontcreatekey
 [Run]
-Filename: "{app}\APEX CameraD.exe"; Parameters: "--enable-startup"; Tasks: startup; Flags: waituntilterminated runhidden
-Filename: "{app}\APEX CameraD.exe"; Parameters: "--setup-vcam"; Tasks: virtualcamera; Flags: waituntilterminated runhidden
+Filename: "{app}\APEX CameraD.exe"; Parameters: "--enable-startup"; Tasks: startup; Flags: waituntilterminated runhidden; Check: NotDirectUpdate
+Filename: "{app}\APEX CameraD.exe"; Parameters: "--setup-vcam"; Tasks: virtualcamera; Flags: waituntilterminated runhidden; Check: NotDirectUpdate
 Filename: "{app}\APEX CameraD.exe"; Description: "{cm:LaunchProgram,APEX CameraD}"; Flags: nowait postinstall skipifsilent
+#endif
 
 [CustomMessages]
 en.AddToStartup=Add to Windows startup
@@ -62,6 +73,15 @@ ru.ComponentCleanupFailed=Не удалось удалить компонент 
 
 [Code]
 var ComponentRestartRequired: Boolean;
+
+function NotDirectUpdate: Boolean;
+var I: Integer;
+begin
+  Result := True;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/DIRECTUPDATE') = 0 then
+      Result := False;
+end;
 
 function InitializeUninstall: Boolean;
 begin
@@ -78,7 +98,7 @@ end;
 function ShouldCreateDesktopShortcut: Boolean;
 begin
   { Refresh an existing desktop shortcut even if its optional task is unchecked. }
-  Result := WizardIsTaskSelected('desktopicon') or
+  Result := (NotDirectUpdate and WizardIsTaskSelected('desktopicon')) or
     FileExists(ExpandConstant('{autodesktop}\APEX CameraD.lnk'));
 end;
 
