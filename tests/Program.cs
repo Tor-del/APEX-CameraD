@@ -99,9 +99,33 @@ if (args.Contains("--test-geometry"))
     return;
 }
 
+if (args.Length > 0 && args[0] == "--test-art-effects")
+{
+    using var gpu = new GpuRenderer(true);
+    StylizationChecks.Run(gpu);
+    OutputGeometryChecks.Run(gpu);
+    PencilAndSpatialChecks.Run(gpu, args.Length > 1 ? args[1] : null);
+    return;
+}
+if (args.Length > 0 && args[0] == "--test-glass-ascii-return")
+{
+    GlassAsciiReturnChecks.Timers();
+    using var gpu = new GpuRenderer(true);
+    StylizationChecks.Run(gpu);
+    GlassAsciiReturnChecks.Render(gpu, args.Length > 1 ? args[1] : null);
+    return;
+}
+if (args.Contains("--test-clean-frame-hold"))
+{
+    EmptyFrameCaptureChecks.Run();
+    await CleanFrameHoldChecks.Run();
+    return;
+}
+
 if (args.Contains("--test-presence"))
 {
     PresenceChecks.Run();
+    GlassAsciiReturnChecks.Timers();
     SourceCropChecks.Run();
     FrameOptimizationChecks.Run(false, null);
     using var gpu = new GpuRenderer(true);
@@ -131,7 +155,10 @@ try
     await ObsWireChecks.Run();
     ObsDiscoveryChecks.Run(root);
     await ObsSetupChecks.Run();
+    await CleanFrameHoldChecks.Run();
+    EmptyFrameCaptureChecks.Run();
     PresenceChecks.Run();
+    GlassAsciiReturnChecks.Timers();
     SourceCropChecks.Run();
     FrameOptimizationChecks.Run(false, null);
     FirstRunChecks.Run(root);
@@ -213,8 +240,8 @@ try
         "fresh install keeps recognition modules off, all built-in event rules ready, and effects empty"
     );
     Check(
-        EffectCatalog.Ids.Length == 20 && new Settings { Effects = EffectCatalog.Ids.Select(EffectOptions.Create).ToArray() }.Normalize().Effects.Length == 20,
-        "all twenty post-effects survive settings normalization"
+        EffectCatalog.Ids.Length == 23 && new Settings { Effects = EffectCatalog.Ids.Select(EffectOptions.Create).ToArray() }.Normalize().Effects.Length == 23,
+        "all twenty-three post-effects survive settings normalization"
     );
     Check(
         new Settings { Effects = [EffectOptions.Create("selective_color") with { Target = "person" }] }.Normalize().NeedsSegmentation && !new Settings { Effects = [EffectOptions.Create("letterbox") with { Target = "person" }] }.Normalize().NeedsSegmentation,
@@ -646,6 +673,8 @@ try
         await AwayPipelineChecks.Run(args.Contains("--ci"));
         PresenceChecks.Render(renderer);
         OutputGeometryChecks.Run(renderer);
+        PencilAndSpatialChecks.Run(renderer);
+        GlassAsciiReturnChecks.Render(renderer);
         var raw = new RawFrame(1, Clock.Ms, DateTimeOffset.UtcNow, 4, 2, Enumerable.Range(0, 8).SelectMany(_ => new byte[] { 40, 80, 120, 255 }).ToArray());
         var rendered = renderer.Render(raw, null, new());
         Check(

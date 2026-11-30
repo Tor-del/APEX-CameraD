@@ -16,6 +16,8 @@ public static class OutputMask
         var bars = settings.Effects.FirstOrDefault(e => e.Enabled && e.Id == "letterbox");
         var crop = settings.Effects.FirstOrDefault(e => e.Enabled && e.Intensity > 0 && e.Id == "crop");
         var transform = settings.Effects.FirstOrDefault(e => e.Enabled && e.Intensity > 0 && e.Id == "transform");
+        var projection = transform == null ? default : OutputProjection.Create(transform, outputWidth, outputHeight);
+        bool spatial = transform != null && (transform.TransformRotationX != 0 || transform.TransformRotationY != 0 || transform.TransformZ != 0);
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
@@ -25,9 +27,18 @@ public static class OutputMask
                     float a = transform.Intensity / 100;
                     var size = new Vector2(outputWidth, outputHeight);
                     var p = (uv - new Vector2(.5f) - new Vector2(transform.TransformX, transform.TransformY) * (a / 100)) * size;
-                    float angle = transform.TransformRotation * a * MathF.PI / 180, c = MathF.Cos(angle), s = MathF.Sin(angle);
-                    p = new(c * p.X + s * p.Y, -s * p.X + c * p.Y);
+                    if (spatial)
+                    {
+                        if (!projection.TryUnproject(p, out p)) continue;
+                    }
+                    else
+                    {
+                        float angle = transform.TransformRotation * a * MathF.PI / 180, c = MathF.Cos(angle), s = MathF.Sin(angle);
+                        p = new(c * p.X + s * p.Y, -s * p.X + c * p.Y);
+                    }
                     uv = p / (size * new Vector2(1 + (transform.TransformScaleX / 100 - 1) * a, 1 + (transform.TransformScaleY / 100 - 1) * a)) * new Vector2(transform.TransformFlipX ? -1 : 1, transform.TransformFlipY ? -1 : 1) + new Vector2(.5f);
+                    if (uv.X < 0 || uv.Y < 0 || uv.X > 1 || uv.Y > 1)
+                        continue;
                 }
 
                 if (crop != null)

@@ -57,6 +57,10 @@ jobs:
           }
       - name: Build installer and portable archive
         run: ./installer/build.ps1
+      - name: Verify release package
+        run: |
+          ./scripts/Test-Release.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Release package verification failed' }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: APEX-CameraD-Windows-x64

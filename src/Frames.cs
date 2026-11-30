@@ -18,7 +18,18 @@ public sealed record RawFrame(long Number, double CapturedMs, DateTimeOffset Cap
 
 public sealed record OutputFrame(long Number, double CapturedMs, int Width, int Height, byte[] Bgra);
 
-public sealed record MaskFrame(long Number, double CapturedMs, int Width, int Height, float[] Values);
+public sealed record MaskFrame(long Number, double CapturedMs, int Width, int Height, float[] Values)
+{
+    // Retain only the exact inference input for optional clean-plate verification.
+    // Never expose camera pixels when a mask is serialized through the API.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public RawFrame? SourceFrame { get; init; }
+
+    // Snapshot protection uses unsmoothed evidence to notice entry before the
+    // normal temporally smoothed presence detector has switched to present.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool? SourceHasForeground { get; init; }
+}
 
 public interface IVideoOutput
 {

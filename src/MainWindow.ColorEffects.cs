@@ -10,6 +10,22 @@ public sealed partial class MainWindow
     {
         void R(string ru, string en, double value, double min, double max, double step, Func<EffectOptions, float, EffectOptions> change) => controls.Add(Range(T(ru, en), value, min, max, step, v => edit(e => change(e, (float)v))));
         void Strength() => R("Интенсивность, %", "Intensity, %", effect.Intensity, 0, 100, 1, (e, v) => e with { Intensity = v });
+        FrameworkElement Axis(string label, float value, double min, double max, Func<EffectOptions, float, EffectOptions> change)
+            => Range(label, value, min, max, 1, v => edit(e => change(e, (float)v)));
+        void AxisGroup(string ru, string en, params FrameworkElement[] axes)
+        {
+            controls.Add(Paragraph(T(ru, en)));
+            var row = new System.Windows.Controls.Primitives.UniformGrid { Columns = axes.Length };
+            for (int i = 0; i < axes.Length; i++)
+            {
+                axes[i].Margin = new Thickness(0, 0, i == axes.Length - 1 ? 0 : 16, 10);
+                if (axes[i] is Panel axisPanel)
+                    foreach (var slider in axisPanel.Children.OfType<Slider>())
+                        System.Windows.Automation.AutomationProperties.SetName(slider, T(ru, en) + " " + System.Windows.Automation.AutomationProperties.GetName(slider));
+                row.Children.Add(axes[i]);
+            }
+            controls.Add(row);
+        }
         switch (effect.Id)
         {
             case "crop":
@@ -40,14 +56,21 @@ public sealed partial class MainWindow
             case "transform":
                 controls.Clear();
                 controls.Add(Paragraph(T(
-                            "Трансформирует весь готовый кадр. Свободные области становятся прозрачными; в виртуальной камере их можно залить Chroma Key.",
-                            "Transforms the entire processed frame. Empty areas become transparent and can use the virtual camera chroma key color."
+                            "Вращает готовый кадр как плоскость в 3D с перспективой. X — наклон вверх/вниз, Y — влево/вправо, Z — поворот в плоскости. Свободные области прозрачны.",
+                            "Rotates the finished frame as a plane in 3D with perspective. X tilts up/down, Y turns left/right, Z rotates in the image plane. Empty areas stay transparent."
                         )));
-                R("Масштаб X, %", "Scale X, %", effect.TransformScaleX, 10, 400, 1, (e, v) => e with { TransformScaleX = v });
-                R("Масштаб Y, %", "Scale Y, %", effect.TransformScaleY, 10, 400, 1, (e, v) => e with { TransformScaleY = v });
-                R("Сдвиг X, % ширины", "Offset X, % of width", effect.TransformX, -100, 100, 1, (e, v) => e with { TransformX = v });
-                R("Сдвиг Y, % высоты", "Offset Y, % of height", effect.TransformY, -100, 100, 1, (e, v) => e with { TransformY = v });
-                R("Поворот, °", "Rotation, °", effect.TransformRotation, -180, 180, 1, (e, v) => e with { TransformRotation = v });
+                AxisGroup("Масштаб, %", "Scale, %",
+                    Axis("X", effect.TransformScaleX, 10, 400, (e, v) => e with { TransformScaleX = v }),
+                    Axis("Y", effect.TransformScaleY, 10, 400, (e, v) => e with { TransformScaleY = v }));
+                AxisGroup("Положение, %", "Position, %",
+                    Axis("X", effect.TransformX, -100, 100, (e, v) => e with { TransformX = v }),
+                    Axis("Y", effect.TransformY, -100, 100, (e, v) => e with { TransformY = v }),
+                    Axis("Z", effect.TransformZ, -50, 300, (e, v) => e with { TransformZ = v }));
+                AxisGroup("Вращение, °", "Rotation, °",
+                    Axis("X", effect.TransformRotationX, -180, 180, (e, v) => e with { TransformRotationX = v }),
+                    Axis("Y", effect.TransformRotationY, -180, 180, (e, v) => e with { TransformRotationY = v }),
+                    Axis("Z", effect.TransformRotation, -180, 180, (e, v) => e with { TransformRotation = v }));
+                controls.Add(Paragraph(T("Отрицательная глубина приближает кадр, положительная — отдаляет. Повороты применяются в порядке X → Y → Z.", "Negative depth brings the frame closer; positive depth moves it away. Rotation order is X → Y → Z.")));
                 controls.Add(Toggle(T("Отразить по горизонтали", "Flip horizontally"), effect.TransformFlipX, v => edit(e => e with { TransformFlipX = v })));
                 controls.Add(Toggle(T("Отразить по вертикали", "Flip vertically"), effect.TransformFlipY, v => edit(e => e with { TransformFlipY = v })));
                 Strength();
@@ -165,6 +188,34 @@ public sealed partial class MainWindow
                 R("Сглаживание деталей, %", "Detail smoothing, %", effect.CartoonSmoothness, 0, 100, 1, (e, v) => e with { CartoonSmoothness = v });
                 R("Радиус сглаживания, пкс", "Smoothing radius, px", effect.CartoonRadius, 1, 8, .5, (e, v) => e with { CartoonRadius = v });
                 R("Уровней тона", "Tone levels", effect.ColorLevels, 2, 32, 1, (e, v) => e with { ColorLevels = (int)v });
+                Strength();
+                break;
+            case "stained_glass":
+                R("Размер фрагментов, пкс", "Pane size, px", effect.GlassCellSize, 8, 100, 1, (e, v) => e with { GlassCellSize = (int)v });
+                R("Толщина переплёта, пкс", "Lead width, px", effect.GlassLeadWidth, .25, 6, .25, (e, v) => e with { GlassLeadWidth = v });
+                R("Насыщенность, %", "Saturation, %", effect.GlassSaturation, 0, 200, 1, (e, v) => e with { GlassSaturation = v });
+                R("Уровней цвета", "Color levels", effect.GlassColorLevels, 2, 32, 1, (e, v) => e with { GlassColorLevels = (int)v });
+                controls.Add(Btn(T("Цвет переплёта: ", "Lead color: ") + effect.GlassLeadColor, () =>
+                {
+                    var picker = ColorDialog(effect.GlassLeadColor, v => edit(e => e with { GlassLeadColor = v }));
+                    if (picker.ShowDialog() == true) BuildPage();
+                }));
+                Strength();
+                break;
+            case "ascii":
+                controls.Add(Toggle(T("Цветные символы", "Colored characters"), effect.AsciiColor, v => edit(e => e with { AsciiColor = v })));
+                controls.Add(Toggle(T("Светлый фон", "Light background"), effect.AsciiLightBackground, v => edit(e => e with { AsciiLightBackground = v })));
+                R("Высота символов, пкс", "Character height, px", effect.AsciiCellSize, 8, 48, 1, (e, v) => e with { AsciiCellSize = (int)v });
+                R("Контраст, %", "Contrast, %", effect.AsciiContrast, 0, 100, 1, (e, v) => e with { AsciiContrast = v });
+                Strength();
+                controls.Add(Paragraph(T("Изображение складывается из символов .:-=+*#%@. Фон эффекта сохраняет исходную прозрачность.", "Builds the image from .:-=+*#%@ characters. The effect background preserves the original transparency.")));
+                break;
+            case "pencil":
+                controls.Add(Toggle(T("Цветные карандаши", "Colored pencils"), effect.PencilColor, v => edit(e => e with { PencilColor = v })));
+                R("Толщина штриха, пкс", "Stroke width, px", effect.PencilWidth, .5, 4, .25, (e, v) => e with { PencilWidth = v });
+                R("Детализация, %", "Detail, %", effect.PencilDetail, 0, 100, 1, (e, v) => e with { PencilDetail = v });
+                R("Контраст, %", "Contrast, %", effect.PencilContrast, 0, 100, 1, (e, v) => e with { PencilContrast = v });
+                R("Штриховка и текстура, %", "Hatching and texture, %", effect.PencilTexture, 0, 100, 1, (e, v) => e with { PencilTexture = v });
                 Strength();
                 break;
             case "vhs":

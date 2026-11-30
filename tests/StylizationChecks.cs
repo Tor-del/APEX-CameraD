@@ -63,6 +63,9 @@ static class StylizationChecks
         Check(smooth.Bgra[(8 * 16 + 12) * 4] - smooth.Bgra[(8 * 16 + 3) * 4] > 80, "cartoon fill keeps large contrasting regions distinct");
         foreach (var id in new[] {
             "outline",
+            "pencil",
+            "stained_glass",
+            "ascii",
             "cartoon"
         }
 

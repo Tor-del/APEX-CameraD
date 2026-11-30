@@ -80,7 +80,7 @@ internal static class Program
 
         args = AppRestart.WaitForPreviousInstance(args);
         bool recording = args.Length == 3 && args[0] is "--record-guide" or "--record-guide-obs" or "--record-recognition";
-        bool smoke = recording || (args.Length is 2 or 3 && args[0] == "--ui-smoke") || (args.Length == 2 && args[0] is "--close-smoke" or "--update-ui-smoke" or "--update-restart-smoke");
+        bool smoke = recording || (args.Length is 2 or 3 && args[0] == "--ui-smoke") || (args.Length == 2 && args[0] is "--close-smoke" or "--update-ui-smoke" or "--update-restart-smoke" or "--art-ui-smoke");
         using var mutex = new Mutex(true, smoke ? @"Local\APEXCameraD.UiSmoke" : @"Local\APEXCameraD.Desktop", out var first);
         if (!first)
             return;
@@ -144,6 +144,8 @@ internal static class Program
                             await window.RecordRecognition(args[1], args[2]);
                         else if (recording)
                             await window.RecordGuide(args[1], args[0] == "--record-guide-obs");
+                        else if (args[0] == "--art-ui-smoke")
+                            await window.ArtEffectsUiSmoke(args[1]);
                         else if (args[0] == "--update-ui-smoke")
                             await window.DirectUpdateUiSmoke(args[1]);
                         else if (args[0] is "--close-smoke" or "--update-restart-smoke")

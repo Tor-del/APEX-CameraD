@@ -12,7 +12,7 @@ public sealed partial class GpuRenderer
     [StructLayout(LayoutKind.Sequential)]
     struct GeometryParams
     {
-        public Vector4 SizeMode, Crop, Placement, ScaleFlip;
+        public Vector4 SizeMode, Crop, Placement, ScaleFlip, AxisX, AxisY, Normal;
     }
 
     // Whole-output geometry follows media, clipping and standalone particles, before presence transitions.
@@ -32,7 +32,8 @@ public sealed partial class GpuRenderer
             bool crop = id == "crop";
             if (crop && effect.CropLeft + effect.CropRight + effect.CropTop + effect.CropBottom == 0)
                 continue;
-            if (!crop && effect.TransformScaleX == 100 && effect.TransformScaleY == 100 && effect.TransformX == 0 && effect.TransformY == 0 && effect.TransformRotation == 0 && !effect.TransformFlipX && !effect.TransformFlipY)
+            bool spatial = effect.TransformRotationX != 0 || effect.TransformRotationY != 0 || effect.TransformZ != 0;
+            if (!crop && !spatial && effect.TransformScaleX == 100 && effect.TransformScaleY == 100 && effect.TransformX == 0 && effect.TransformY == 0 && effect.TransformRotation == 0 && !effect.TransformFlipX && !effect.TransformFlipY)
                 continue;
             if (geometryPixel == null)
             {
@@ -42,11 +43,15 @@ public sealed partial class GpuRenderer
 
             EnsureOverlayTargets();
             bool original = ReferenceEquals(input, output);
+            var projection = OutputProjection.Create(effect, width, height);
             var p = new GeometryParams
             {
                 SizeMode = new(width, height, crop ? 0 : 1, effect.CropResize ? 1 : 0),
                 Crop = new Vector4(effect.CropLeft, effect.CropTop, effect.CropRight, effect.CropBottom) * (strength / 100),
-                Placement = new(effect.TransformX * strength / 100, effect.TransformY * strength / 100, effect.TransformRotation * strength * MathF.PI / 180, 0),
+                Placement = new(effect.TransformX * strength / 100, effect.TransformY * strength / 100, effect.TransformRotation * strength * MathF.PI / 180, spatial ? 1 : 0),
+                AxisX = new(projection.AxisX, projection.Distance),
+                AxisY = new(projection.AxisY, projection.Depth),
+                Normal = new(projection.Normal, 0),
                 ScaleFlip = new(
                 1 + (effect.TransformScaleX / 100 - 1) * strength,
                 1 + (effect.TransformScaleY / 100 - 1) * strength,

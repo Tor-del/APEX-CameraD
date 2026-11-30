@@ -540,11 +540,14 @@ public sealed partial class MainWindow : Window
         "pixelate" => T("Пикселизация", "Pixelation"),
         "outline" => T("Контуры", "Outlines"),
         "cartoon" => T("Мультяшная заливка", "Cartoon fill"),
+        "pencil" => T("Карандашный рисунок", "Pencil drawing"),
+        "stained_glass" => T("Витраж", "Stained glass"),
+        "ascii" => T("ASCII-символы", "ASCII characters"),
         "aura" => T("Аура", "Aura"),
         "vhs" => T("Сдвиг строк", "Line jitter"),
         "mask" => T("Маска", "Mask"),
         "crop" => T("Обрезка", "Crop"),
-        "transform" => T("Трансформация кадра", "Frame transform"),
+        "transform" => T("Трансформация кадра 3D", "3D frame transform"),
         "disintegrate" => T("Распыление на частицы", "Particle disintegration"),
         _ => id
     };

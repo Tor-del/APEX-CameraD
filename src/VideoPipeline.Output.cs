@@ -57,7 +57,7 @@ public sealed partial class VideoPipeline
     void UpdatePresence(RawFrame frame, Settings config, MaskFrame? mask)
     {
         PersonPresent = config.Obs.AwayEnabled ? DetectPresence(frame, config, mask, Tracking.LatestFace, Tracking.LatestHands, Tracking.Latest) : null;
-        absence.Update(PersonPresent, frame.CapturedMs, config.Obs.AwayEnabled, config.Obs.AbsenceDelay);
+        absence.Update(PersonPresent, frame.CapturedMs, config.Obs.AwayEnabled, config.Obs.AbsenceDelay, config.Obs.ReturnDelay);
     }
 
     List<OverlayLayer> AttachmentLayers(RawFrame frame, Settings config)

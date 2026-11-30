@@ -432,6 +432,8 @@ public sealed partial class VideoPipeline : IAsyncDisposable
                     {
                         presenceTransition.Reset();
                         awayCleanPlate = null;
+                        verifiedAwayPlate = blankAwayPlate = null;
+                        emptyFrameCapture.Reset();
                     }
 
                     var captureMask = Tracking.Mask;

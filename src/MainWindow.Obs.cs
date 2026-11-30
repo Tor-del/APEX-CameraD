@@ -127,16 +127,28 @@ public sealed partial class MainWindow
                     .25,
                     v => Apply(s => s with { Obs = s.Obs with { AbsenceDelay = (int)Math.Round(v * 1000) } })
                 ));
+            controls.Add(Range(
+                    T("Задержка возвращения, с", "Return delay, seconds"),
+                    options.ReturnDelay / 1000d,
+                    0,
+                    60,
+                    .25,
+                    v => Apply(s => s with { Obs = s.Obs with { ReturnDelay = (int)Math.Round(v * 1000) } })
+                ));
+            controls.Add(Paragraph(T(
+                    "После появления нужно непрерывно оставаться в кадре в течение задержки возвращения. Затем начнётся снятие эффектов отсутствия.",
+                    "After reappearing, stay continuously in frame for the return delay. Removal of away effects starts afterwards."
+                )));
             controls.Add(Choice(
                     T("Что показывать", "Show instead"),
-                    ["camera", "transparent", "color", "image", "video"],
+                    ["camera", "last_empty_frame", "transparent", "color", "image", "video"],
                     options.AwayMode,
                     v =>
                     {
                         Apply(s => s with { Obs = s.Obs with { AwayMode = v, Media = v is "image" or "video" && s.Obs.Media != "" && (v == "image" ? !AttachmentMedia.IsImage(s.Obs.Media) : !AttachmentMedia.IsVideo(s.Obs.Media)) ? "" : s.Obs.Media } });
                         BuildPage();
                     },
-                    [T("Оставить камеру", "Keep camera"), T("Прозрачный вывод", "Transparent output"), T("Цвет", "Color"), T("Изображение", "Image"), T("Видео", "Video")]
+                    [T("Оставить камеру", "Keep camera"), T("Последний кадр без человека", "Last frame without a person"), T("Прозрачный вывод", "Transparent output"), T("Цвет", "Color"), T("Изображение", "Image"), T("Видео", "Video")]
                 ));
             if (options.AwayMode == "color")
             {
@@ -151,6 +163,23 @@ public sealed partial class MainWindow
                 );
                 color.Name = "ObsAwayColor";
                 controls.Add(color);
+            }
+
+            if (options.AwayMode == "last_empty_frame")
+            {
+                controls.Add(Range(
+                    T("Интервал обновления кадра, с", "Frame update interval, seconds"),
+                    options.EmptyFrameCaptureInterval / 1000d, 1, 60, .25,
+                    v => Apply(s => s with { Obs = s.Obs with { EmptyFrameCaptureInterval = (int)Math.Round(v * 1000) } })
+                ));
+                controls.Add(Paragraph(T(
+                    "Новый снимок сначала ждёт 1 с подтверждённого отсутствия. До подтверждения показывается предыдущий кадр; признаки человека или потеря распознавания отменяют снимок.",
+                    "Each new snapshot waits for 1 second of confirmed absence. Until confirmed, the previous frame stays visible; foreground or lost detection cancels the snapshot."
+                )));
+                controls.Add(Paragraph(T(
+                    "Во время задержки возвращения и снятия эффектов показывается сохранённый кадр, распознанный как пустой. Если его ещё нет — прозрачный вывод. Сборка из частиц начинается после снятия эффектов.",
+                    "During the return delay and effect removal, shows a saved frame detected as empty. If none is available, output is transparent. Particle assembly starts after effect removal."
+                )));
             }
 
             if (options.AwayMode is "image" or "video")
@@ -289,7 +318,11 @@ public sealed partial class MainWindow
             obsSizeText.Text = T("Разрешение по источнику: ", "Resolution follows the source: ") + (pipeline.Actual == null ? T("камера выключена", "camera is off") : SourceOutputFormat().Label) + T(". Размер источника в OBS масштабирует изображение на сцене.", ". The OBS source size scales the image within the scene.");
         if (obsPresence == null)
             return;
-        obsPresence.Text = pipeline.CameraState != "running" ? T("Ожидание камеры", "Waiting for camera") : pipeline.AwayActive ? T("Режим отсутствия включён", "Away mode active") : pipeline.PersonPresent == true ? T("Человек в кадре", "Person present") : pipeline.PersonPresent == false ? T("Ожидание задержки отсутствия…", "Waiting for absence delay…") : T("Ожидание определения присутствия…", "Waiting for presence detection…");
+        obsPresence.Text = pipeline.CameraState != "running" ? T("Ожидание камеры", "Waiting for camera") : pipeline.AwayActive ? pipeline.PersonPresent == true ? T("Ожидание задержки возвращения…", "Waiting for return delay…") : T("Режим отсутствия включён", "Away mode active") : pipeline.PersonPresent == true ? T("Человек в кадре", "Person present") : pipeline.PersonPresent == false ? T("Ожидание задержки отсутствия…", "Waiting for absence delay…") : T("Ожидание определения присутствия…", "Waiting for presence detection…");
+        if (pipeline.CameraState == "running" && pipeline.Settings.Obs is { AwayEnabled: true, UsesEmptyCameraFrame: true })
+            obsPresence.Text += "\n" + (pipeline.HasCleanCameraFrame
+                ? T("Пустой кадр сохранён.", "Empty frame saved.")
+                : T("Ожидание пустого кадра для сохранения; до этого удержание даёт прозрачный вывод.", "Waiting for an empty frame to save; until then the hold uses transparent output."));
         if (pipeline.PresenceMedia.Errors.TryGetValue(VideoPipeline.PresenceMediaId, out var mediaError))
             obsPresence.Text += "\n" + mediaError;
         if (pipeline.Tracking.Segmentation.State == "error")

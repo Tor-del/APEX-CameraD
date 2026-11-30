@@ -24,6 +24,23 @@ public sealed record EffectOptions
     }
     public float TransformScaleX { get; init; } = 100;
     public float TransformScaleY { get; init; } = 100;
+    public float TransformRotationX { get; init; }
+    public float TransformRotationY { get; init; }
+    public float TransformZ { get; init; }
+    public float PencilWidth { get; init; } = 1.5f;
+    public float PencilDetail { get; init; } = 65;
+    public float PencilContrast { get; init; } = 40;
+    public float PencilTexture { get; init; } = 35;
+    public bool PencilColor { get; init; }
+    public int GlassCellSize { get; init; } = 24;
+    public float GlassLeadWidth { get; init; } = 1.5f;
+    public float GlassSaturation { get; init; } = 125;
+    public int GlassColorLevels { get; init; } = 8;
+    public string GlassLeadColor { get; init; } = "#18202A";
+    public int AsciiCellSize { get; init; } = 12;
+    public float AsciiContrast { get; init; } = 40;
+    public bool AsciiColor { get; init; } = true;
+    public bool AsciiLightBackground { get; init; }
     public float TransformX
     {
         get; init;
@@ -162,6 +179,20 @@ public sealed record EffectOptions
             TransformX = Clamp(TransformX, -100, 100),
             TransformY = Clamp(TransformY, -100, 100),
             TransformRotation = Clamp(TransformRotation, -180, 180),
+            TransformRotationX = Clamp(TransformRotationX, -180, 180),
+            TransformRotationY = Clamp(TransformRotationY, -180, 180),
+            TransformZ = Clamp(TransformZ, -50, 300),
+            PencilWidth = Clamp(PencilWidth, .5f, 4),
+            PencilDetail = Clamp(PencilDetail, 0, 100),
+            PencilContrast = Clamp(PencilContrast, 0, 100),
+            PencilTexture = Clamp(PencilTexture, 0, 100),
+            GlassCellSize = Math.Clamp(GlassCellSize, 8, 100),
+            GlassLeadWidth = Clamp(GlassLeadWidth, .25f, 6),
+            GlassSaturation = Clamp(GlassSaturation, 0, 200),
+            GlassColorLevels = Math.Clamp(GlassColorLevels, 2, 32),
+            GlassLeadColor = System.Text.RegularExpressions.Regex.IsMatch(GlassLeadColor ?? "", "^#[0-9a-fA-F]{6}$") ? GlassLeadColor! : "#18202A",
+            AsciiCellSize = Math.Clamp(AsciiCellSize, 8, 48),
+            AsciiContrast = Clamp(AsciiContrast, 0, 100),
             ParticleAmount = Clamp(ParticleAmount, 0, 100),
             ParticleDuration = Math.Clamp(ParticleDuration, 200, 10000),
             ParticleSize = Clamp(ParticleSize, 2, 32),

@@ -35,7 +35,8 @@ Write-Output 'PASS release versions, notes and both SHA-256 checksums'
 $required = @('APEX CameraD.exe', 'APEX CameraD.dll', 'APEX CameraD.deps.json', 'APEX CameraD.runtimeconfig.json',
     'coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'PresentationFramework.dll', 'WindowsBase.dll',
     'Microsoft.ML.OnnxRuntime.dll', 'onnxruntime.dll', 'DirectML.dll', 'Native/APEXCameraD.VirtualCamera.dll',
-    'Shaders/Video.hlsl', 'Web/obs.html', 'Assets/app-icon.ico', 'README.md', 'README.ru.md', 'CHANGELOG.md',
+    'Shaders/Video.hlsl', 'Shaders/Stylization.hlsl', 'Shaders/OutputGeometry.hlsl', 'docs/ART-EFFECTS.md',
+    'Web/obs.html', 'Assets/app-icon.ico', 'README.md', 'README.ru.md', 'CHANGELOG.md',
     'models/manifest.json', 'docs/FRAME-OPTIMIZATION.md')
 foreach ($file in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $payload $file) -PathType Leaf)) { throw "Missing payload file: $file" }

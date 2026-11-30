@@ -121,6 +121,10 @@ static class AwayPipelineChecks
             pipeline.CameraState == "running" && pipeline.LatestPng == null,
             "independent away group overlays the live stream for a native-only consumer"
         );
+        pipeline.Update(pipeline.Settings with { Obs = pipeline.Settings.Obs with { AwayMode = "last_empty_frame" } });
+        await Until(() => pipeline.HasCleanCameraFrame && pipeline.LatestFrame is { } held && held.Bgra[3] == 255);
+        Check(pipeline.AwayActive && pipeline.LatestFrame is { } clean && clean.Bgra[0] == clean.Bgra[1] && clean.Bgra[1] == clean.Bgra[2],
+            "real capture/inference/render pipeline acquires an opaque clean snapshot when hold is enabled during absence");
         pipeline.Update(pipeline.Settings with
         {
             Obs = pipeline.Settings.Obs with

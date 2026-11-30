@@ -20,6 +20,9 @@ public sealed partial class GpuRenderer
         foreach (var id in new[] {
             "vhs",
             "cartoon",
+            "pencil",
+            "stained_glass",
+            "ascii",
             "outline"
         }
 
@@ -35,10 +38,10 @@ public sealed partial class GpuRenderer
             }
 
             EnsureOverlayTargets();
-            bool lines = id == "outline", vhs = id == "vhs";
+            bool lines = id == "outline", vhs = id == "vhs", pencil = id == "pencil", glass = id == "stained_glass", ascii = id == "ascii";
             float Ink(int offset)
             {
-                var value = Convert.ToInt32(effect.OutlineColor.Substring(offset, 2), 16) / 255f;
+                var value = Convert.ToInt32((glass ? effect.GlassLeadColor : effect.OutlineColor).Substring(offset, 2), 16) / 255f;
                 return value <= .04045f ? value / 12.92f : MathF.Pow((value + .055f) / 1.055f, 2.4f);
             }
 
@@ -46,16 +49,18 @@ public sealed partial class GpuRenderer
             {
                 Size = new(width, height, 0, 0),
                 Transform = new(settings.Image.Mirror ? 1 : 0, settings.Image.Rotation / 90, settings.Image.Zoom, settings.Image.CropX),
-                Options = new(vhs ? 2 : lines ? 1 : 0, effect.Target == "person" ? 1 : effect.Target == "background" ? 2 : 0, maskValid ? 1 : 0, barHeight),
+                Options = new(ascii ? 5 : glass ? 4 : pencil ? 3 : vhs ? 2 : lines ? 1 : 0, effect.Target == "person" ? 1 : effect.Target == "background" ? 2 : 0, maskValid ? 1 : 0, barHeight),
                 Parameters = new(
                 effect.Intensity / 100,
-                vhs ? effect.VhsShift : lines ? effect.OutlineWidth : effect.CartoonRadius,
-                vhs ? effect.VhsSpeed : (lines ? effect.OutlineSensitivity : effect.CartoonSmoothness) / 100,
-                vhs ? effect.VhsBandHeight : lines ? effect.OutlineSoftness / 100 : effect.ColorLevels
+                ascii ? effect.AsciiCellSize : glass ? effect.GlassCellSize : pencil ? effect.PencilWidth : vhs ? effect.VhsShift : lines ? effect.OutlineWidth : effect.CartoonRadius,
+                ascii ? effect.AsciiContrast / 100 : glass ? effect.GlassLeadWidth : pencil ? effect.PencilDetail / 100 : vhs ? effect.VhsSpeed : (lines ? effect.OutlineSensitivity : effect.CartoonSmoothness) / 100,
+                glass ? effect.GlassSaturation / 100 : pencil ? effect.PencilContrast / 100 : vhs ? effect.VhsBandHeight : lines ? effect.OutlineSoftness / 100 : effect.ColorLevels
             ),
                 Ink = new(Ink(1), Ink(3), Ink(5), 0),
                 Mask = new(settings.Image.CropY, settings.Background.Softness, 0, 0),
-                Motion = new(animationTime % 4096, 0, 0, 0)
+                Motion = new(animationTime % 4096,
+                    ascii ? (effect.AsciiColor ? 1 : 0) : glass ? effect.GlassColorLevels : effect.PencilTexture / 100,
+                    ascii ? (effect.AsciiLightBackground ? 1 : 0) : effect.PencilColor ? 1 : 0, 0)
             };
             context.PSSetShaderResource(0, null!);
             context.PSSetShaderResource(1, null!);

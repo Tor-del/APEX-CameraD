@@ -31,7 +31,7 @@ public sealed class PresenceTransition
             duration = active ? options.AwayDuration : options.ReturnDuration;
             away = active;
             assembling = !active && options.ReturnAssembly?.Enabled == true;
-            assemblyStarted = now;
+            assemblyStarted = now + (!active && options.UsesEmptyCameraFrame ? duration : 0);
         }
 
         float progress = assembling && options.ReturnAssembly?.Enabled == true ? (float)Math.Clamp((now - assemblyStarted) / options.ReturnAssembly.Duration, 0, 1) : 1;

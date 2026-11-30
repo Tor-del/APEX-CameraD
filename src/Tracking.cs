@@ -482,13 +482,19 @@ public sealed class TrackingEngine : IDisposable
         var values = tensor.ToArray();
         if (values.Length != w * h)
             throw new InvalidDataException("Mask shape mismatch");
+        bool retainSource = s.Obs.AwayEnabled && s.Obs.UsesEmptyCameraFrame;
+        bool? sourceHasForeground = retainSource ? EmptyFrameCapture.HasForeground(values, w, h) : null;
         if (previous?.Length == values.Length && Mask != null && f.CapturedMs - Mask.CapturedMs < s.Background.MaxMaskAge)
             for (int i = 0; i < values.Length; i++)
                 values[i] = float.Lerp(values[i], previous[i], s.Background.Smoothing);
         if (processingEpoch != Volatile.Read(ref epoch) || !settings().NeedsSegmentation)
             return;
         previous = values;
-        Mask = new(f.Number, f.CapturedMs, w, h, values);
+        Mask = new(f.Number, f.CapturedMs, w, h, values)
+        {
+            SourceFrame = retainSource ? f : null,
+            SourceHasForeground = sourceHasForeground
+        };
     }
 
     void EstimatePose(RawFrame f, Settings s, int processingEpoch)

@@ -54,6 +54,7 @@ public sealed partial class MainWindow
             foreach (var mode in new[] {
                 "disabled",
                 "camera",
+                "last_empty_frame",
                 "transparent",
                 "color",
                 "image",

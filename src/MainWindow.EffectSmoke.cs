@@ -89,6 +89,8 @@ public sealed partial class MainWindow
                         TransformScaleX = 75,
                         TransformScaleY = 75,
                         TransformRotation = 15,
+                        TransformRotationX = 25,
+                        TransformRotationY = -35,
                         TransformX = 6,
                         TransformFlipX = true
                     };

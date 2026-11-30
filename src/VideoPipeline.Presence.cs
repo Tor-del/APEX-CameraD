@@ -8,19 +8,58 @@ public sealed partial class VideoPipeline
 {
     string? awayMediaPath;
     OutputFrame? awayCleanPlate;
+    OutputFrame? verifiedAwayPlate, blankAwayPlate;
+    readonly EmptyFrameCapture emptyFrameCapture = new();
+    public bool HasCleanCameraFrame => Volatile.Read(ref verifiedAwayPlate) != null;
+
+    OutputFrame HeldCameraFrame(OutputFrame current)
+    {
+        if (verifiedAwayPlate is { } plate && plate.Width == current.Width && plate.Height == current.Height)
+            return plate with { Number = current.Number, CapturedMs = current.CapturedMs };
+        // A previous resolution is never a valid fallback for a new output canvas.
+        if (verifiedAwayPlate != null)
+        {
+            verifiedAwayPlate = null;
+            emptyFrameCapture.Reset();
+        }
+        if (blankAwayPlate == null || blankAwayPlate.Width != current.Width || blankAwayPlate.Height != current.Height)
+            blankAwayPlate = new(current.Number, current.CapturedMs, current.Width, current.Height, new byte[current.Bgra.Length]);
+        return blankAwayPlate with { Number = current.Number, CapturedMs = current.CapturedMs };
+    }
 
     OutputFrame ApplyPresence(OutputFrame cameraFrame, RawFrame source, Settings config, PresenceMix mix, MaskFrame? captureMask)
     {
         Volatile.Write(ref awayMediaNeeded, mix.AwayAmount > 0 ? 1 : 0);
         var options = config.Obs;
+        bool keepClean = options.AwayEnabled && options.UsesEmptyCameraFrame;
+        // Preserve an empty image learned during the absence-confirmation delay.
+        // Starting away mode must not discard it just as the person returns.
+        if (!keepClean || (!AwayActive && mix.AwayAmount <= 0 && mix.AssemblyProgress >= 1 && PersonPresent == true))
+        {
+            verifiedAwayPlate = null;
+            emptyFrameCapture.Reset();
+        }
+        if (keepClean && emptyFrameCapture.Update(captureMask, source, PersonPresent, options.EmptyFrameCaptureInterval) is { SourceFrame: { } checkedSource } approved)
+        {
+            // The historical source and its exact mask are already confirmed.
+            // Rebase only this offline render's timestamps so normal mask-age
+            // checks do not discard a valid mask during the confirmation wait.
+            verifiedAwayPlate = renderer.Render(checkedSource with { CapturedMs = source.CapturedMs },
+                approved with { CapturedMs = source.CapturedMs }, config, []);
+        }
         if (AwayActive && PersonPresent == false)
             awayCleanPlate = cameraFrame;
+        bool holding = keepClean && (AwayActive || mix.AwayAmount > 0);
+        if (holding)
+            cameraFrame = HeldCameraFrame(cameraFrame);
         if (mix.AwayAmount <= 0 && mix.AssemblyProgress >= 1)
             return cameraFrame;
         MaskFrame? mask = null;
-        if (mix.AssemblyProgress < 1 || (options.AwayEffects ?? []).Any(e => e.Enabled && e.Target != "frame"))
+        if (holding)
+            mask = new(cameraFrame.Number, cameraFrame.CapturedMs, 1, 1, [0]);
+        else if (mix.AssemblyProgress < 1 || (options.AwayEffects ?? []).Any(e => e.Enabled && e.Target != "frame"))
             mask = OutputMask.Project(captureMask, source, config);
-        if (mix.AssemblyProgress < 1)
+        if (mix.AssemblyProgress < 1 && !holding)
         {
             var assembly = options.ReturnAssembly!;
             cameraFrame = renderer.RenderProcessed(
@@ -29,7 +68,8 @@ public sealed partial class VideoPipeline
                 mask,
                 isolateState: true
             );
-            if (awayCleanPlate is { } plate && plate.Width == cameraFrame.Width && plate.Height == cameraFrame.Height)
+            var backgroundPlate = keepClean ? verifiedAwayPlate : awayCleanPlate;
+            if (backgroundPlate is { } plate && plate.Width == cameraFrame.Width && plate.Height == cameraFrame.Height)
                 cameraFrame = renderer.OverFrames(plate, cameraFrame);
         }
 
@@ -39,7 +79,7 @@ public sealed partial class VideoPipeline
         if (Interlocked.Exchange(ref pendingAwayGlitch, 0) != 0)
             awayRenderer.Trigger();
         OutputFrame absent;
-        if (options.AwayMode == "camera")
+        if (options.AwayMode is "camera" or "last_empty_frame")
             absent = awayRenderer.RenderProcessed(cameraFrame, options.AwayEffects ?? [], mask);
         else
         {

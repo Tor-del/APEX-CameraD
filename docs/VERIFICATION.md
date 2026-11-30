@@ -1,5 +1,10 @@
 # Verification
 
+Pencil drawing, stained-glass, ASCII, return-delay, clean-frame hold and 3D frame-transform checks
+are documented in [ART-EFFECTS.md](ART-EFFECTS.md), including GPU/CPU mask agreement,
+independent perspective projection, exact glyphs, continuous-presence timing,
+legacy preset compatibility and isolated UI smoke.
+
 ## Direct updates (1.3.22)
 
 Both EnableDirectUpdates configurations are checked. Synthetic HTTP tests cover

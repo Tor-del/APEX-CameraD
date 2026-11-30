@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Text.Json.Serialization;
 
 namespace ApexCamera;
 
@@ -25,12 +26,19 @@ public sealed record ObsOptions(
     EffectOptions[]? AwayEffects = null,
     int AwayDuration = -1,
     int ReturnDuration = -1,
-    ReturnAssemblyOptions? ReturnAssembly = null
+    ReturnAssemblyOptions? ReturnAssembly = null,
+    int ReturnDelay = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HoldCleanFrameUntilReturn = false,
+    int EmptyFrameCaptureInterval = 2000
 )
 {
+    [JsonIgnore]
+    public bool UsesEmptyCameraFrame => AwayMode == "last_empty_frame" || AwayMode == "camera" && HoldCleanFrameUntilReturn;
+
     public ObsOptions Normalize(EffectOptions[]? legacyEffects = null)
     {
         var effects = AwayEffects;
+        var mode = AwayMode == "camera" && HoldCleanFrameUntilReturn ? "last_empty_frame" : AwayMode;
         // Snapshot legacy selections once; subsequent edits never read the ordinary effect list.
         if (effects == null)
             effects = EffectCatalog.IsSupported(AwayEffect) ? [((legacyEffects ?? []).FirstOrDefault(e => e.Id == AwayEffect) ?? EffectOptions.Create(AwayEffect)) with
@@ -49,7 +57,10 @@ public sealed record ObsOptions(
             ReturnAssembly = (ReturnAssembly ?? new(Enabled: ReturnEffect == "reintegrate", Duration: TransitionDuration)).Normalize(),
             TransitionDuration = Math.Clamp(TransitionDuration, 200, 10000),
             AbsenceDelay = Math.Clamp(AbsenceDelay, 0, 60000),
-            AwayMode = AwayMode is "camera" or "color" or "image" or "video" ? AwayMode : "transparent",
+            ReturnDelay = Math.Clamp(ReturnDelay, 0, 60000),
+            EmptyFrameCaptureInterval = Math.Clamp(EmptyFrameCaptureInterval, 1000, 60000),
+            AwayMode = mode is "camera" or "last_empty_frame" or "color" or "image" or "video" ? mode : "transparent",
+            HoldCleanFrameUntilReturn = false,
             Color = Regex.IsMatch(Color ?? "", "^#[0-9a-fA-F]{6}$") ? Color! : "#253148",
             Media = Media ?? "",
             Opacity = EffectOptions.Clamp(Opacity, 0, 1)
@@ -97,6 +108,7 @@ public sealed class AbsenceGate
 {
     readonly object sync = new();
     double? since;
+    double? returnSince;
     double last;
     bool active;
 
@@ -114,33 +126,50 @@ public sealed class AbsenceGate
         lock (sync)
         {
             since = null;
+            returnSince = null;
             active = false;
             last = 0;
         }
     }
 
-    public bool Update(bool? present, double now, bool enabled, int delay)
+    public bool Update(bool? present, double now, bool enabled, int delay, int returnDelay = 0)
     {
         lock (sync)
         {
-            if (!enabled || present == true)
+            if (now < last || now - last > 2000)
+                since = returnSince = null;
+            last = now;
+            if (!enabled)
+            {
+                since = returnSince = null;
+                active = false;
+                return false;
+            }
+
+            if (present == true)
             {
                 since = null;
-                active = false;
-                last = now;
-                return false;
+                if (!active)
+                {
+                    returnSince = null;
+                    return false;
+                }
+                returnSince ??= now;
+                if (now - returnSince >= returnDelay)
+                {
+                    active = false;
+                    returnSince = null;
+                }
+                return active;
             }
 
             if (present == null)
             {
-                since = null;
-                last = now;
+                since = returnSince = null;
                 return active;
             }
 
-            if (now < last || now - last > 2000)
-                since = null;
-            last = now;
+            returnSince = null;
             since ??= now;
             if (now - since >= delay)
                 active = true;

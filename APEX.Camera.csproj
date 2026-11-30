@@ -11,7 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>APEX CameraD</AssemblyName>
     <RootNamespace>ApexCamera</RootNamespace>
-    <Version>1.3.22</Version>
+    <Version>1.3.23</Version>
     <EnableDirectUpdates Condition="'$(EnableDirectUpdates)' == ''">true</EnableDirectUpdates>
     <DefineConstants Condition="'$(EnableDirectUpdates)' == 'true'">$(DefineConstants);DIRECT_UPDATES</DefineConstants>
     <PlatformTarget>x64</PlatformTarget>
